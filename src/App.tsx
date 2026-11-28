@@ -4,6 +4,8 @@ import { attendanceModeOf, datesOf, formatEventDate, languageLabels, seedEvent, 
 import type { EventData, Lang } from './data'
 import EventConfiguration from './EventConfiguration'
 import EventCalendar from './EventCalendar'
+import MaterialDownload from './MaterialDownload'
+import { saveLocalMaterialFiles } from './materialFiles'
 import EventRegistration, { EventRegistrations } from './EventRegistration'
 import PdfFloorPlan from './PdfFloorPlan'
 import AgendaView, { eventInitials } from './AgendaView'
@@ -124,17 +126,38 @@ function App() {
     return true
   }
 
-  async function changeRecord(record: EventRecord, operation: 'create' | 'update' | 'delete') {
+  async function changeRecord(record: EventRecord, operation: 'create' | 'update' | 'delete', files?: ReadonlyMap<string, File>) {
     function applyChange(current: EventRecord[], saved: EventRecord) {
       if (operation === 'create') return [...current, saved]
       if (operation === 'delete') return current.filter((item) => item.id !== saved.id)
       return current.map((item) => item.id === saved.id ? saved : item)
     }
     if (!acceptedCode || pending) return false
-    if (!sharedEvents) return saveRecords(applyChange(records, record))
+    if (!sharedEvents) {
+      const previousFiles = records.find(item => item.id === record.id)?.event.materials ?? []
+      const removedIds = previousFiles.flatMap(material => material.file &&
+        (operation === 'delete' || !record.event.materials.some(item => item.file?.id === material.file?.id)) ? [material.file.id] : [])
+      if (files?.size) {
+        setPending(true)
+        try {
+          await saveLocalMaterialFiles(files)
+        } catch (error) {
+          console.error('Could not save material files in this browser.', error)
+          setToast('Could not save material files in this browser.')
+          return false
+        } finally { setPending(false) }
+      }
+      const saved = saveRecords(applyChange(records, record))
+      const cleanup = saved ? removedIds : [...(files?.keys() ?? [])]
+      if (cleanup.length) void saveLocalMaterialFiles(new Map(), cleanup).catch(error => {
+        console.error('Could not remove material files from browser storage.', error)
+        setToast('Could not remove unused material files from browser storage.')
+      })
+      return saved
+    }
     setPending(true)
     try {
-      const saved = await writeSharedEvent(acceptedCode, record, operation)
+      const saved = await writeSharedEvent(acceptedCode, record, operation, files)
       setOrganiserRecords((current) => applyChange(current, saved ?? record))
       await refreshEvents()
       return true
@@ -147,7 +170,7 @@ function App() {
     }
   }
 
-  async function updateActive(next: EventData) {
+  async function updateActive(next: EventData, files?: ReadonlyMap<string, File>) {
     if (!editingEvent) return false
     if (!sharedEvents) {
       try {
@@ -158,7 +181,7 @@ function App() {
         return false
       }
     }
-    const saved = await changeRecord({ ...editingEvent, event: next }, 'update')
+    const saved = await changeRecord({ ...editingEvent, event: next }, 'update', files)
     if (saved && sharedEvents) setToast('Event saved.')
     return saved
   }
@@ -281,7 +304,13 @@ function App() {
             : image && <img className="event-floor-plan" src={image} alt={`${room.name} — ${t.location}`} />}
         </article>
       }) : <p>{t.mapMissing}</p>}</section>}
-      {activeSection === 'materials' && <section className="event-record-list"><h2>{t.materials}</h2>{event.materials.length ? event.materials.map((material) => <article className="side-card" key={material.id}>{webUrl(material.url) ? <a href={webUrl(material.url)}>{material.title}</a> : <span>{material.title}</span>}</article>) : <p>{t.noMaterials}</p>}</section>}
+      {activeSection === 'materials' && attendeeEvent && <section className="event-record-list"><h2>{t.materials}</h2>{event.materials.length ? event.materials.map(material => {
+        const link = webUrl(material.url)
+        return <article className="side-card" key={material.id}>
+          {link ? <a href={link}>{material.title}</a> : <span>{material.title}</span>}
+          {material.file && <MaterialDownload key={material.file.id} eventId={attendeeEvent.id} file={material.file} label={t.materialDownload} failure={t.materialDownloadError} />}
+        </article>
+      }) : <p>{t.noMaterials}</p>}</section>}
       </>}
       <footer className="footer"><span>eventka<span>DT</span> · {event.title}</span><span>{sharedEvents ? 'Events are shared across devices.' : t.storageNote}</span></footer>
     </main> : <main className="admin-layout organiser-layout">

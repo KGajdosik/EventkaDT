@@ -1,5 +1,6 @@
 import { datesOf, validEventDates } from './data'
 import type { BookingStatus, EventData, EventDate, Registration, RegistrationField } from './data'
+import { fileAsBase64, readLocalMaterialFile } from './materialFiles'
 
 export type EventRecord = { id: string; event: EventData; revision?: number }
 
@@ -27,7 +28,8 @@ async function rpc(name: string, args: object): Promise<unknown> {
       throw new Error('This event changed elsewhere. Reopen the organiser workspace before making more changes.')
     }
     if (error.code === 'PT404' && name === 'eventkadt_manage_booking') throw new BookingNotFoundError()
-    if (error.code === 'PT422' && name === 'eventkadt_write') throw new Error('A date with active bookings cannot be removed or changed. Cancel those bookings first.')
+    if (error.code === 'PT422' && (name === 'eventkadt_write' || name === 'eventkadt_write_with_materials')) throw new Error('A date with active bookings cannot be removed or changed. Cancel those bookings first.')
+    if (error.code === 'PT404' && name === 'eventkadt_material_file') throw new Error('This file is no longer available.')
     if (error.code === 'PT400') throw new Error('The details could not be saved. Check the form and try again.')
     throw new Error(`Could not load or save shared events (HTTP ${response.status}).`)
   }
@@ -40,15 +42,25 @@ export async function listSharedEvents(code: string | null = null): Promise<Even
   return data as EventRecord[]
 }
 
-export async function writeSharedEvent(code: string, record: EventRecord, operation: 'create' | 'update' | 'delete') {
-  const data = await rpc('eventkadt_write', {
+export async function writeSharedEvent(code: string, record: EventRecord, operation: 'create' | 'update' | 'delete', files?: ReadonlyMap<string, File>) {
+  const args = {
     demo_code: code,
     operation,
     event_id: record.id,
     expected_revision: record.revision ?? null,
     event_data: operation === 'delete' ? null : record.event,
-  })
+  }
+  const data = files?.size
+    ? await rpc('eventkadt_write_with_materials', { ...args, uploads: await Promise.all([...files].map(async ([id, file]) => ({ id, data: await fileAsBase64(file) }))) })
+    : await rpc('eventkadt_write', args)
   return data as EventRecord | null
+}
+
+export async function readMaterialFile(eventId: string, fileId: string) {
+  if (!sharedEvents) return readLocalMaterialFile(fileId)
+  const data = await rpc('eventkadt_material_file', { event_id: eventId, file_id: fileId })
+  if (typeof data !== 'string' || !data) throw new Error('The server did not return a material file.')
+  return new Blob([Uint8Array.from(atob(data), character => character.charCodeAt(0))], { type: 'application/octet-stream' })
 }
 
 export class RegistrationFormChangedError extends Error {}

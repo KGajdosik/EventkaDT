@@ -23,6 +23,8 @@
 .admin-edit-view { display: grid; gap: 18px; margin: 22px 0 90px; }
 .admin-edit-view .form-card-heading { align-items: center; }
 .event-config-row { border-top: 1px solid #efedf3; margin-top: 16px; padding-top: 16px; }
+.material-file-name { margin-top: 8px; overflow-wrap: anywhere; }
+.material-file-name button { max-width: 100%; }
 .event-language-option { display: inline-flex; gap: 4px; margin-right: 12px; }
 .attendee-back { margin-top: 18px; }
 .event-floor-plan { display: block; max-width: 100%; margin-top: 12px; }

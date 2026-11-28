@@ -9,17 +9,6 @@ function NoPhotoQr() {
 
   const path = matrix.flatMap((row, y) => row.flatMap((dark, x) => dark ? [`M${x} ${y}h1v1h-1z`] : [])).join('')
 
-  function downloadQr() {
-    const size = matrix.length
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 ${size + 8} ${size + 8}" shape-rendering="crispEdges"><rect x="-4" y="-4" width="${size + 8}" height="${size + 8}" fill="white"/><path d="${path}" fill="#171a2e"/></svg>`
-    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'no-photo-qr.svg'
-    link.click()
-    URL.revokeObjectURL(url)
-  }
-
   return <svg className="no-photo-qr" role="img" aria-label="QR code that displays NO PHOTO when scanned" viewBox={`-4 -4 ${matrix.length + 8} ${matrix.length + 8}`} shapeRendering="crispEdges"><rect x="-4" y="-4" width={matrix.length + 8} height={matrix.length + 8} fill="white"/><path d={path} fill="#171a2e"/></svg>
 }
 

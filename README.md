@@ -28,6 +28,7 @@ The Agenda highlights the next sessions above the full timeline. Select a sessio
 - Use **View registrations** in Event setup to see submissions and booking statuses. Browser-only mode stores test bookings on the same device and does not queue emails. In shared mode, anyone with the organiser demo code can read submitted answers: **use test data only**. Booking does not change the manually configured attendee totals.
 - Use **Download Excel** in **Registrations** to export the latest submissions for that event as an `.xlsx` file, including event dates, booking statuses, and all submitted answers. Private booking codes are not exported.
 - In **Rooms & maps**, link to a floor plan or upload a JPEG, PNG, WebP or PDF file up to 1 MB per room. Uploading replaces the floor-plan image URL, not the separate map link. In **Explore**, attendees can view uploaded images and the first page of uploaded PDFs inline, or download the full PDF.
+- In **Materials & updates**, add a material, choose its type, and upload a file, enter a link, or provide both. Accepted extensions are listed under the picker: slides include PowerPoint, Keynote, ODP and PDF; photos include JPEG, PNG, WebP and HEIC; guides include PDF, Word, ODT, RTF and text; and **Other** also accepts common spreadsheets, ZIP archives, audio and video. Files can be up to 10 MB each, with up to 20 MB of new uploads per shared save. Pick a new file to replace it, or remove just the file to keep the link. Shared files become publicly downloadable in **Materials** after **Save event**; local files stay in the current browser.
 - In shared mode, select **Save event** to publish edits. Newly created events appear on the attendee list immediately. In local demo mode, edits save in the browser as you make them.
 
 ## Shared backend (Supabase)
@@ -40,6 +41,8 @@ The Agenda highlights the next sessions above the full timeline. Select a sessio
 Attendees can read shared events without signing in; organiser-only equipment notes are omitted from public responses. Attendee pages refresh shared data every 30 seconds. Verify the setup by creating an event, saving edits, and opening the attendee list in a separate browser.
 
 On an existing Supabase project, apply pending migrations in filename order before deploying the frontend, including [registration](./supabase/migrations/20261128213000_event_registration.sql) and [dated bookings](./supabase/migrations/20261128215000_dated_bookings.sql). Existing events keep their original date, with unlimited capacity until configured. Earlier submissions without a booking date remain visible to organisers but are not counted against any date or given a cancellation code.
+
+Apply the [material uploads migration](./supabase/migrations/20261128220000_material_uploads.sql) before deploying a frontend with file uploads. Existing material links keep working.
 
 ## Included demo data
 

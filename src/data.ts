@@ -23,7 +23,8 @@ export type Session = {
   type: 'main' | 'breakout' | 'break' | 'lunch'
 }
 
-export type Material = { id: string; title: string; url: string; type: 'slides' | 'photo' | 'guide' | 'other' }
+export type MaterialFile = { id: string; name: string }
+export type Material = { id: string; title: string; url: string; type: 'slides' | 'photo' | 'guide' | 'other'; file?: MaterialFile }
 
 export const attendanceModes = ['onsite', 'online', 'hybrid'] as const
 export type AttendanceMode = typeof attendanceModes[number]
@@ -131,6 +132,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     viewMap: 'Open map', downloadFloorPlan: 'Download floor plan (PDF)', mapMissing: 'Floor plan will be added by the event team.',
     floorPlanFirstPage: 'Floor plan, first page', floorPlanLoading: 'Loading floor-plan preview…', floorPlanUnavailable: 'Preview unavailable. Download the PDF to view the floor plan.',
     afterEvent: 'Event materials', noMaterials: 'Presentations and photos will be added here after the event.',
+    materialDownload: 'Download', materialDownloadError: 'Could not download this file. Refresh the event and try again.',
     before: 'Before event', live: 'Live demo', after: 'After event', preview: 'Preview mode',
     updated: 'Event update', latest: 'Latest information is shown automatically.',
     openOrganiser: 'Organiser workspace', demoData: 'Example event data',
@@ -181,6 +183,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     viewMap: 'Otvoriť mapu', downloadFloorPlan: 'Stiahnuť pôdorys (PDF)', mapMissing: 'Organizačný tím doplní pôdorys.',
     floorPlanFirstPage: 'Pôdorys, prvá strana', floorPlanLoading: 'Načítava sa náhľad pôdorysu…', floorPlanUnavailable: 'Náhľad nie je dostupný. Pôdorys si môžete stiahnuť ako PDF.',
     afterEvent: 'Materiály z podujatia', noMaterials: 'Prezentácie a fotografie budú dostupné po podujatí.',
+    materialDownload: 'Stiahnuť', materialDownloadError: 'Súbor sa nepodarilo stiahnuť. Obnovte stránku podujatia a skúste to znova.',
     before: 'Pred podujatím', live: 'Živá ukážka', after: 'Po podujatí', preview: 'Režim ukážky',
     updated: 'Aktualizácia podujatia', latest: 'Zobrazujú sa najnovšie informácie.',
     openOrganiser: 'Organizačná zóna', demoData: 'Ukážkové údaje',
@@ -231,6 +234,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     viewMap: 'Karte öffnen', downloadFloorPlan: 'Grundriss herunterladen (PDF)', mapMissing: 'Der Veranstalter ergänzt den Grundriss.',
     floorPlanFirstPage: 'Grundriss, erste Seite', floorPlanLoading: 'Grundrissvorschau wird geladen…', floorPlanUnavailable: 'Keine Vorschau verfügbar. Laden Sie den Grundriss als PDF herunter.',
     afterEvent: 'Veranstaltungsmaterialien', noMaterials: 'Präsentationen und Fotos werden nach der Veranstaltung hier bereitgestellt.',
+    materialDownload: 'Herunterladen', materialDownloadError: 'Die Datei konnte nicht heruntergeladen werden. Lade die Veranstaltungsseite neu und versuche es erneut.',
     before: 'Vor der Veranstaltung', live: 'Live-Demo', after: 'Nach der Veranstaltung', preview: 'Vorschaumodus',
     updated: 'Aktualisierung', latest: 'Die aktuellen Informationen werden automatisch angezeigt.',
     openOrganiser: 'Organisationsbereich', demoData: 'Beispieldaten',

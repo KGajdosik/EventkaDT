@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { attendanceModeOf, attendanceModes, datesOf, languageLabels, meetingUrl, registrationChoices, registrationFieldTypes, registrationLimits, seedEvent, ui, uploadedFloorPlanType, validEventDates, validRegistrationField } from './data'
 import type { EventData, EventDate, Lang, Localized, Room } from './data'
+import { acceptsMaterialFile, materialFormats, maxMaterialBatchBytes, maxMaterialBytes } from './materialFiles'
 
 const blankText: Localized = { en: '', sk: '', de: '' }
 const sessionTypes = ['main', 'breakout', 'break', 'lunch'] as const
@@ -48,7 +49,7 @@ function Action({ children, onClick }: { children: ReactNode; onClick: () => voi
 
 export default function EventConfiguration({ event: storedEvent, onChange, onBack, shared, pending }: {
   event: EventData
-  onChange: (event: EventData) => Promise<boolean>
+  onChange: (event: EventData, files?: ReadonlyMap<string, File>) => Promise<boolean>
   onBack: () => void
   shared: boolean
   pending: boolean
@@ -57,6 +58,8 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
   const [draft, setDraft] = useState<EventData | null>(null)
   const [readingFloorPlan, setReadingFloorPlan] = useState(false)
   const [floorPlanError, setFloorPlanError] = useState<{ roomId: string; message: string } | null>(null)
+  const [materialFiles, setMaterialFiles] = useState(new Map<string, File>())
+  const [materialError, setMaterialError] = useState<{ id: string; message: string } | null>(null)
   const event = draft ?? storedEvent
   const registrationFields = event.registrationFields ?? []
   const invalidFields = registrationFields.some(field => !validRegistrationField(field))
@@ -71,6 +74,15 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
     const next = { ...event, ...patch }
     if (shared) setDraft(next)
     else void onChange(next)
+  }
+
+  function removeDraftFile(id?: string) {
+    if (!id) return
+    setMaterialFiles(current => {
+      const next = new Map(current)
+      next.delete(id)
+      return next
+    })
   }
 
   function changeRoom(roomId: string, patch: Partial<Room>) {
@@ -212,11 +224,58 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
       <div className="form-grid"><Field label={`${t.announcement} (${languageLabels[language]})`}><textarea value={event.announcement[language]} onChange={(e) => update({ announcement: { ...event.announcement, [language]: e.target.value }, announcementVersion: event.announcementVersion + 1 })} /></Field></div>
       {event.materials.map((material) => {
         const change = (patch: Partial<typeof material>) => update({ materials: event.materials.map((item) => item.id === material.id ? { ...item, ...patch } : item) })
+        const formats = materialFormats[material.type]
+        const fail = (message: string) => setMaterialError({ id: material.id, message })
         return <div className="form-grid event-config-row" key={material.id}>
           <Field label="Material title"><input value={material.title} onChange={(e) => change({ title: e.target.value })} /></Field>
           <Field label={t.link}><input type="url" value={material.url} onChange={(e) => change({ url: e.target.value })} /></Field>
-          <Field label="Material type"><select value={material.type} onChange={(e) => { const type = materialTypes.find((item) => item === e.target.value); if (type) change({ type }) }}>{materialTypes.map((type) => <option key={type}>{type}</option>)}</select></Field>
-          <div><Action onClick={() => update({ materials: event.materials.filter((item) => item.id !== material.id) })}>Remove material</Action></div>
+          <Field label="Material type"><select value={material.type} onChange={(e) => {
+            const type = materialTypes.find(item => item === e.target.value)
+            if (!type) return
+            if (material.file && !acceptsMaterialFile(type, material.file.name)) {
+              fail('Remove the uploaded file before changing to a type that does not support it.')
+              return
+            }
+            setMaterialError(null)
+            change({ type })
+          }}>{materialTypes.map((type) => <option key={type}>{type}</option>)}</select></Field>
+          <div>
+            <Field label="Upload material (up to 10 MB per file)"><input type="file" accept={formats.map(extension => `.${extension}`).join(',')} onChange={async e => {
+              const file = e.currentTarget.files?.[0]
+              e.currentTarget.value = ''
+              if (!file) return
+              setMaterialError(null)
+              if (file.name.length > 255 || !acceptsMaterialFile(material.type, file.name) || !file.size || file.size > maxMaterialBytes) {
+                fail('Choose a non-empty file of an accepted format, up to 10 MB, with a filename no longer than 255 characters.')
+                return
+              }
+              const staged = new Map(materialFiles)
+              if (material.file) staged.delete(material.file.id)
+              const id = crypto.randomUUID()
+              staged.set(id, file)
+              if ([...staged.values()].reduce((total, item) => total + item.size, 0) > maxMaterialBatchBytes) {
+                fail('Save the event before uploading more than 20 MB of files at once.')
+                return
+              }
+              const next = { ...event, materials: event.materials.map(item => item.id === material.id ? { ...item, file: { id, name: file.name } } : item) }
+              if (shared) {
+                setMaterialFiles(staged)
+                setDraft(next)
+              } else await onChange(next, staged)
+            }} /></Field>
+            <small>{formats.map(extension => extension.toUpperCase()).join(', ')}</small>
+            {materialError?.id === material.id && <p role="alert">{materialError.message}</p>}
+            {material.file && <p className="material-file-name">{material.file.name} <Action onClick={() => {
+              setMaterialError(null)
+              removeDraftFile(material.file?.id)
+              change({ file: undefined })
+            }}>Remove uploaded file</Action></p>}
+          </div>
+          <div><Action onClick={() => {
+            setMaterialError(null)
+            removeDraftFile(material.file?.id)
+            update({ materials: event.materials.filter(item => item.id !== material.id) })
+          }}>Remove material</Action></div>
         </div>
       })}
     </Card>
@@ -224,7 +283,10 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
       if (draft && await onChange({ ...draft, registrationFields: registrationFields.map(field => ({
         id: field.id, label: field.label.trim(), required: field.required, type: field.type ?? 'text',
         ...(field.type === 'choice' ? { options: registrationChoices(field) } : {}),
-      })) })) setDraft(null)
+      })) }, materialFiles)) {
+        setDraft(null)
+        setMaterialFiles(new Map())
+      }
     }}>{pending ? 'Saving…' : 'Save event'}</button>}
   </fieldset>
 }
