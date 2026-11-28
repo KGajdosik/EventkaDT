@@ -1,0 +1,182 @@
+export type Lang = 'sk' | 'en' | 'de'
+export type Localized = Record<Lang, string>
+
+export type Room = {
+  id: string
+  name: string
+  building: string
+  floor: string
+  equipment: string
+  mapUrl: string
+  floorPlanImageUrl: string
+}
+
+export type Session = {
+  id: string
+  title: Localized
+  start: string
+  end: string
+  roomId: string
+  speaker: string
+  description: Localized
+  type: 'main' | 'breakout' | 'break' | 'lunch'
+}
+
+export type Material = { id: string; title: string; url: string; type: 'slides' | 'photo' | 'guide' | 'other' }
+
+export type EventData = {
+  title: string
+  date: string
+  attendees: number
+  internationalGuests: number
+  organizers: string
+  description: Localized
+  languages: Lang[]
+  rooms: Room[]
+  sessions: Session[]
+  materials: Material[]
+  announcement: Localized
+  announcementVersion: number
+}
+
+export const STORAGE_KEY = 'eventkadt-demo-event-v1'
+export const CHANNEL_NAME = 'eventkadt-live-demo'
+
+export const languageLabels: Record<Lang, string> = { sk: 'Slovenčina', en: 'English', de: 'Deutsch' }
+
+export const ui: Record<Lang, Record<string, string>> = {
+  en: {
+    agenda: 'Agenda', explore: 'Explore', materials: 'Materials', organiser: 'Organiser',
+    attendees: 'attendees', international: 'international guests', day: 'Wednesday, 12 May 2027',
+    happening: 'Happening now', upNext: 'Coming up', allSessions: 'Full agenda',
+    chooseBreakout: 'Choose your breakout', location: 'Location guide', eventInfo: 'Event details',
+    viewMap: 'Open map', mapMissing: 'Floor plan will be added by the event team.',
+    afterEvent: 'Event materials', noMaterials: 'Presentations and photos will be added here after the event.',
+    before: 'Before event', live: 'Live demo', after: 'After event', preview: 'Preview mode',
+    updated: 'Event update', latest: 'Latest information is shown automatically.',
+    openOrganiser: 'Organiser workspace', demoData: 'Example event data',
+    beforeTitle: 'Everything you need for the day', beforeText: 'Check the agenda, plan your route and save the event details.',
+    liveTitle: 'Welcome to TECH FORWARD', liveText: 'Explore what is happening and find your next room.',
+    afterTitle: 'Thanks for joining us', afterText: 'Event resources stay here so you can revisit them later.',
+    room: 'Room', speaker: 'Speaker', details: 'Details', noSpeaker: 'Speaker details to be added',
+    save: 'Publish changes', saved: 'Changes published', reset: 'Reset demo data',
+    eventSetup: 'Event setup', agendaSetup: 'Agenda & speakers', roomsSetup: 'Rooms & maps', contentSetup: 'Materials & updates',
+    eventName: 'Event name', dateLabel: 'Event date', eventDescription: 'Event description',
+    language: 'Content language', enabledLanguages: 'Attendee languages',
+    addSession: 'Add session', addRoom: 'Add room', addMaterial: 'Add material',
+    session: 'Session', starts: 'Starts', ends: 'Ends', selectRoom: 'Select a room',
+    roomName: 'Room name', building: 'Building', floor: 'Floor', equipment: 'Technical equipment (organisers only)',
+    mapLink: 'Floor-plan / map link', mapImage: 'Floor-plan image URL', speakerName: 'Speaker name',
+    title: 'Title', link: 'Material link', announcement: 'Attendee update',
+    announcePlaceholder: 'Write a short update for attendees…', adminGate: 'Organiser access',
+    accessCode: 'Demo access code', enter: 'Continue', cancel: 'Cancel', back: 'Back to attendee view',
+    adminNotice: 'Demo organiser view. For production, protect this area and equipment data with authenticated admin access.',
+    mapCaption: 'Illustrative location guide — ask the event team for the exact floor plan.',
+    remove: 'Remove', languageHelp: 'Enter the session title and description in each language you enable.',
+    noSessions: 'No sessions yet. Add the agenda in the organiser workspace.',
+    resetConfirm: 'Reset the local demo data to the original TECH FORWARD example?',
+    storageNote: 'Demo changes are saved in this browser and sync across open tabs on this device.',
+  },
+  sk: {
+    agenda: 'Program', explore: 'Miesta', materials: 'Materiály', organiser: 'Organizátor',
+    attendees: 'účastníkov', international: 'zahraničných hostí', day: 'Streda, 12. mája 2027',
+    happening: 'Práve prebieha', upNext: 'Nasleduje', allSessions: 'Celý program',
+    chooseBreakout: 'Vyberte si paralelnú sekciu', location: 'Navigácia po priestoroch', eventInfo: 'Informácie o podujatí',
+    viewMap: 'Otvoriť mapu', mapMissing: 'Organizačný tím doplní pôdorys.',
+    afterEvent: 'Materiály z podujatia', noMaterials: 'Prezentácie a fotografie budú dostupné po podujatí.',
+    before: 'Pred podujatím', live: 'Živá ukážka', after: 'Po podujatí', preview: 'Režim ukážky',
+    updated: 'Aktualizácia podujatia', latest: 'Zobrazujú sa najnovšie informácie.',
+    openOrganiser: 'Organizačná zóna', demoData: 'Ukážkové údaje',
+    beforeTitle: 'Všetko dôležité na jednom mieste', beforeText: 'Pozrite si program, naplánujte si cestu a uložte si informácie o podujatí.',
+    liveTitle: 'Vitajte na TECH FORWARD', liveText: 'Pozrite si aktuálny program a nájdite ďalšiu miestnosť.',
+    afterTitle: 'Ďakujeme za účasť', afterText: 'Materiály z podujatia tu zostanú aj po jeho skončení.',
+    room: 'Miestnosť', speaker: 'Rečník', details: 'Podrobnosti', noSpeaker: 'Informácie o rečníkovi budú doplnené',
+    save: 'Publikovať zmeny', saved: 'Zmeny boli publikované', reset: 'Obnoviť ukážkové údaje',
+    eventSetup: 'Nastavenie podujatia', agendaSetup: 'Program a rečníci', roomsSetup: 'Miestnosti a mapy', contentSetup: 'Materiály a oznamy',
+    eventName: 'Názov podujatia', dateLabel: 'Dátum podujatia', eventDescription: 'Opis podujatia',
+    language: 'Jazyk obsahu', enabledLanguages: 'Jazyky pre účastníkov',
+    addSession: 'Pridať bod programu', addRoom: 'Pridať miestnosť', addMaterial: 'Pridať materiál',
+    session: 'Program', starts: 'Začiatok', ends: 'Koniec', selectRoom: 'Vyberte miestnosť',
+    roomName: 'Názov miestnosti', building: 'Budova', floor: 'Poschodie', equipment: 'Technické vybavenie (iba organizátori)',
+    mapLink: 'Odkaz na pôdorys / mapu', mapImage: 'URL obrázka pôdorysu', speakerName: 'Meno rečníka',
+    title: 'Názov', link: 'Odkaz na materiál', announcement: 'Oznam pre účastníkov',
+    announcePlaceholder: 'Napíšte krátky oznam pre účastníkov…', adminGate: 'Prístup organizátora',
+    accessCode: 'Ukážkový prístupový kód', enter: 'Pokračovať', cancel: 'Zrušiť', back: 'Späť na pohľad účastníka',
+    adminNotice: 'Ukážkový organizačný pohľad. V produkcii chráňte túto zónu a údaje o vybavení prihlásením administrátora.',
+    mapCaption: 'Ilustračná navigácia — presný pôdorys si vyžiadajte od organizačného tímu.',
+    remove: 'Odstrániť', languageHelp: 'Vyplňte názov a opis programu v každom zapnutom jazyku.',
+    noSessions: 'Program zatiaľ nie je vyplnený. Pridajte ho v organizačnej zóne.',
+    resetConfirm: 'Obnoviť miestne ukážkové údaje TECH FORWARD?',
+    storageNote: 'Ukážkové zmeny sa ukladajú v tomto prehliadači a synchronizujú sa medzi otvorenými kartami v tomto zariadení.',
+  },
+  de: {
+    agenda: 'Programm', explore: 'Orte', materials: 'Materialien', organiser: 'Organisation',
+    attendees: 'Teilnehmende', international: 'internationale Gäste', day: 'Mittwoch, 12. Mai 2027',
+    happening: 'Jetzt im Programm', upNext: 'Als Nächstes', allSessions: 'Gesamtes Programm',
+    chooseBreakout: 'Wählen Sie Ihre parallele Session', location: 'Orientierung vor Ort', eventInfo: 'Veranstaltungsdetails',
+    viewMap: 'Karte öffnen', mapMissing: 'Der Veranstalter ergänzt den Grundriss.',
+    afterEvent: 'Veranstaltungsmaterialien', noMaterials: 'Präsentationen und Fotos werden nach der Veranstaltung hier bereitgestellt.',
+    before: 'Vor der Veranstaltung', live: 'Live-Demo', after: 'Nach der Veranstaltung', preview: 'Vorschaumodus',
+    updated: 'Aktualisierung', latest: 'Die aktuellen Informationen werden automatisch angezeigt.',
+    openOrganiser: 'Organisationsbereich', demoData: 'Beispieldaten',
+    beforeTitle: 'Alles Wichtige für den Veranstaltungstag', beforeText: 'Sehen Sie sich das Programm an und planen Sie Ihren Weg.',
+    liveTitle: 'Willkommen bei TECH FORWARD', liveText: 'Entdecken Sie das aktuelle Programm und finden Sie den nächsten Raum.',
+    afterTitle: 'Vielen Dank für Ihre Teilnahme', afterText: 'Die Materialien bleiben hier für den späteren Zugriff verfügbar.',
+    room: 'Raum', speaker: 'Referent:in', details: 'Details', noSpeaker: 'Informationen folgen',
+    save: 'Änderungen veröffentlichen', saved: 'Änderungen veröffentlicht', reset: 'Beispieldaten zurücksetzen',
+    eventSetup: 'Veranstaltung einrichten', agendaSetup: 'Programm & Referierende', roomsSetup: 'Räume & Karten', contentSetup: 'Materialien & Updates',
+    eventName: 'Veranstaltungsname', dateLabel: 'Veranstaltungsdatum', eventDescription: 'Beschreibung',
+    language: 'Inhaltssprache', enabledLanguages: 'Sprachen für Teilnehmende',
+    addSession: 'Programmpunkt hinzufügen', addRoom: 'Raum hinzufügen', addMaterial: 'Material hinzufügen',
+    session: 'Session', starts: 'Beginn', ends: 'Ende', selectRoom: 'Raum auswählen',
+    roomName: 'Raumname', building: 'Gebäude', floor: 'Stockwerk', equipment: 'Technische Ausstattung (nur Organisation)',
+    mapLink: 'Grundriss- / Kartenlink', mapImage: 'URL des Grundrissbildes', speakerName: 'Name der referierenden Person',
+    title: 'Titel', link: 'Materiallink', announcement: 'Update für Teilnehmende',
+    announcePlaceholder: 'Kurzes Update für Teilnehmende eingeben…', adminGate: 'Zugang für Organisation',
+    accessCode: 'Demo-Zugangscode', enter: 'Weiter', cancel: 'Abbrechen', back: 'Zurück zur Teilnehmendenansicht',
+    adminNotice: 'Demo-Organisationsansicht. Schützen Sie diesen Bereich und Ausstattungsdaten in der Produktion durch authentifizierten Admin-Zugang.',
+    mapCaption: 'Schematische Orientierung — den genauen Grundriss erhalten Sie beim Veranstaltungsteam.',
+    remove: 'Entfernen', languageHelp: 'Titel und Beschreibung in jeder aktivierten Sprache eingeben.',
+    noSessions: 'Noch keine Programmpunkte. Fügen Sie das Programm im Organisationsbereich hinzu.',
+    resetConfirm: 'Lokale TECH FORWARD-Beispieldaten zurücksetzen?',
+    storageNote: 'Demoänderungen werden in diesem Browser gespeichert und zwischen offenen Tabs auf diesem Gerät synchronisiert.',
+  },
+}
+
+export const seedEvent: EventData = {
+  title: 'TECH FORWARD',
+  date: '2027-05-12',
+  attendees: 200,
+  internationalGuests: 30,
+  organizers: 'Alexandra Kostelnikova · Robert Ondejka',
+  description: {
+    en: 'One place for the programme, rooms and resources. Explore ideas, meet colleagues and find your way through TECH FORWARD.',
+    sk: 'Program, miestnosti a materiály na jednom mieste. Objavujte nápady, stretnite kolegov a zorientujte sa na TECH FORWARD.',
+    de: 'Programm, Räume und Materialien an einem Ort. Entdecken Sie Ideen, treffen Sie Kolleg:innen und finden Sie sich bei TECH FORWARD zurecht.',
+  },
+  languages: ['en', 'sk', 'de'],
+  rooms: [
+    { id: 'aurel', name: 'BCT1 Aurel', building: 'Building 1 · BCT1', floor: 'Floor to be confirmed', equipment: 'To be confirmed by the event team', mapUrl: '', floorPlanImageUrl: '' },
+    { id: 'congress', name: 'Congress Hall', building: 'Building to be confirmed', floor: 'Floor to be confirmed', equipment: 'To be confirmed by the event team', mapUrl: '', floorPlanImageUrl: '' },
+    { id: 'g031', name: 'G.0.31', building: 'Building to be confirmed', floor: 'Ground floor', equipment: 'To be confirmed by the event team', mapUrl: '', floorPlanImageUrl: '' },
+    { id: 'canteen', name: 'BCT2 Canteen Platz', building: 'Building 2 · BCT2', floor: 'Floor to be confirmed', equipment: 'To be confirmed by the event team', mapUrl: '', floorPlanImageUrl: '' },
+  ],
+  sessions: [
+    { id: 'main', title: { en: 'Main programme', sk: 'Hlavný program', de: 'Hauptprogramm' }, start: '09:00', end: '11:00', roomId: 'aurel', speaker: '', description: { en: 'The main TECH FORWARD programme.', sk: 'Hlavný program podujatia TECH FORWARD.', de: 'Das Hauptprogramm von TECH FORWARD.' }, type: 'main' },
+    { id: 'breakout-one', title: { en: 'Breakout room session 1', sk: 'Paralelná sekcia 1', de: 'Parallele Session 1' }, start: '11:00', end: '12:00', roomId: 'congress', speaker: '', description: { en: 'A breakout session. Session topic and speaker to be confirmed.', sk: 'Paralelná sekcia. Téma a rečník budú potvrdení.', de: 'Parallele Session. Thema und Referent:in werden noch bekannt gegeben.' }, type: 'breakout' },
+    { id: 'breakout-two', title: { en: 'Breakout room session 2', sk: 'Paralelná sekcia 2', de: 'Parallele Session 2' }, start: '11:00', end: '12:00', roomId: 'g031', speaker: '', description: { en: 'A breakout session. Session topic and speaker to be confirmed.', sk: 'Paralelná sekcia. Téma a rečník budú potvrdení.', de: 'Parallele Session. Thema und Referent:in werden noch bekannt gegeben.' }, type: 'breakout' },
+    { id: 'lunch', title: { en: 'Lunch break', sk: 'Obedová prestávka', de: 'Mittagspause' }, start: '12:00', end: '13:00', roomId: 'canteen', speaker: '', description: { en: 'Lunch and informal conversations.', sk: 'Obed a neformálne rozhovory.', de: 'Mittagessen und informeller Austausch.' }, type: 'lunch' },
+  ],
+  materials: [],
+  announcement: { en: '', sk: '', de: '' },
+  announcementVersion: 0,
+}
+
+export function loadEvent(): EventData {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    return saved ? { ...seedEvent, ...JSON.parse(saved) } : seedEvent
+  } catch {
+    return seedEvent
+  }
+}
