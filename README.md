@@ -4,6 +4,8 @@ A mobile-first event companion prototype with an attendee agenda and an organise
 
 ## Run locally
 
+Use Node.js 24.
+
 ```bash
 npm install
 npm run dev
@@ -19,6 +21,7 @@ The Agenda highlights the next sessions above the full timeline. Select a sessio
 - Create events from **Add new Event** by entering an event name and date.
 - Use **List of Events** to open and manage existing events.
 - Configure each event independently: event details and languages, agenda sessions and speakers, rooms and maps, materials, and attendee updates.
+- In **Rooms & maps**, link to a floor plan or upload a JPEG, PNG, WebP or PDF file up to 1 MB per room. Uploading replaces the floor-plan image URL, not the separate map link. In **Explore**, attendees can view uploaded images and the first page of uploaded PDFs inline, or download the full PDF.
 - In shared mode, select **Save event** to publish edits. Newly created events appear on the attendee list immediately. In local demo mode, edits save in the browser as you make them.
 
 ## Shared backend (Supabase)

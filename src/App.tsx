@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { languageLabels, seedEvent, STORAGE_KEY, ui } from './data'
+import { languageLabels, seedEvent, STORAGE_KEY, ui, uploadedFloorPlanType } from './data'
 import type { EventData, Lang } from './data'
 import EventConfiguration from './EventConfiguration'
+import PdfFloorPlan from './PdfFloorPlan'
 import AgendaView, { eventInitials } from './AgendaView'
 import type { Phase } from './AgendaView'
 import { listSharedEvents, localDemoCode, sharedEvents, writeSharedEvent } from './eventBackend'
@@ -250,7 +251,20 @@ function App() {
       {(event.announcement[lang] || event.announcement.en) && <div className="admin-notice"><b>{t.updated}</b><span>{event.announcement[lang] || event.announcement.en}</span></div>}
       <nav className="section-tabs" aria-label={t.eventInfo}>{(['agenda', 'explore', 'materials'] as const).map((item, index) => <button key={item} className={section === item ? 'active' : ''} aria-pressed={section === item} onClick={() => setSection(item)}><span className="icon" aria-hidden="true">{['▦', '⌖', '▤'][index]}</span>{t[item]}</button>)}</nav>
       {section === 'agenda' && attendeeEvent && <AgendaView key={attendeeEvent.id} event={attendeeEvent.event} lang={lang} phase={phase} onExplore={() => setSection('explore')} />}
-      {section === 'explore' && <section className="event-record-list"><h2>{t.location}</h2>{event.rooms.length ? event.rooms.map((room) => <article className="side-card" key={room.id}><h3>{room.name}</h3><p>{[room.building, room.floor].filter(Boolean).join(' · ')}</p>{webUrl(room.mapUrl) && <a href={webUrl(room.mapUrl)}>{t.viewMap}</a>}{webUrl(room.floorPlanImageUrl) && <img className="event-floor-plan" src={webUrl(room.floorPlanImageUrl)} alt={`${room.name} — ${t.location}`} />}</article>) : <p>{t.mapMissing}</p>}</section>}
+      {section === 'explore' && <section className="event-record-list"><h2>{t.location}</h2>{event.rooms.length ? event.rooms.map((room) => {
+        const uploaded = uploadedFloorPlanType(room.floorPlanImageUrl)
+        const image = uploaded === 'image' ? room.floorPlanImageUrl : webUrl(room.floorPlanImageUrl)
+        return <article className="side-card" key={room.id}>
+          <h3>{room.name}</h3><p>{[room.building, room.floor].filter(Boolean).join(' · ')}</p>
+          {webUrl(room.mapUrl) && <a href={webUrl(room.mapUrl)}>{t.viewMap}</a>}
+          {uploaded === 'pdf'
+            ? <>
+              <PdfFloorPlan source={room.floorPlanImageUrl} alt={`${room.name} — ${t.floorPlanFirstPage}`} loading={t.floorPlanLoading} unavailable={t.floorPlanUnavailable} />
+              <p><a href={room.floorPlanImageUrl} download="floor-plan.pdf">{t.downloadFloorPlan}</a></p>
+            </>
+            : image && <img className="event-floor-plan" src={image} alt={`${room.name} — ${t.location}`} />}
+        </article>
+      }) : <p>{t.mapMissing}</p>}</section>}
       {section === 'materials' && <section className="event-record-list"><h2>{t.materials}</h2>{event.materials.length ? event.materials.map((material) => <article className="side-card" key={material.id}>{webUrl(material.url) ? <a href={webUrl(material.url)}>{material.title}</a> : <span>{material.title}</span>}</article>) : <p>{t.noMaterials}</p>}</section>}
       <footer className="footer"><span>eventka<span>DT</span> · {event.title}</span><span>{sharedEvents ? 'Events are shared across devices.' : t.storageNote}</span></footer>
     </main> : <main className="admin-layout organiser-layout">

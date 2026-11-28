@@ -39,6 +39,11 @@ export type EventData = {
   announcementVersion: number
 }
 
+export function uploadedFloorPlanType(value: string): 'image' | 'pdf' | undefined {
+  const match = /^data:(image\/(?:jpeg|png|webp)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/.exec(value)
+  if (match) return match[1] === 'application/pdf' ? 'pdf' : 'image'
+}
+
 export const STORAGE_KEY = 'eventkadt-demo-event-v1'
 export const CHANNEL_NAME = 'eventkadt-live-demo'
 
@@ -50,7 +55,8 @@ export const ui: Record<Lang, Record<string, string>> = {
     attendees: 'attendees', international: 'international guests', day: 'Wednesday, 12 May 2027',
     happening: 'Happening now', upNext: 'Coming up', allSessions: 'Full agenda',
     chooseBreakout: 'Choose your breakout', location: 'Location guide', eventInfo: 'Event details',
-    viewMap: 'Open map', mapMissing: 'Floor plan will be added by the event team.',
+    viewMap: 'Open map', downloadFloorPlan: 'Download floor plan (PDF)', mapMissing: 'Floor plan will be added by the event team.',
+    floorPlanFirstPage: 'Floor plan, first page', floorPlanLoading: 'Loading floor-plan preview…', floorPlanUnavailable: 'Preview unavailable. Download the PDF to view the floor plan.',
     afterEvent: 'Event materials', noMaterials: 'Presentations and photos will be added here after the event.',
     before: 'Before event', live: 'Live demo', after: 'After event', preview: 'Preview mode',
     updated: 'Event update', latest: 'Latest information is shown automatically.',
@@ -83,7 +89,8 @@ export const ui: Record<Lang, Record<string, string>> = {
     attendees: 'účastníkov', international: 'zahraničných hostí', day: 'Streda, 12. mája 2027',
     happening: 'Práve prebieha', upNext: 'Nasleduje', allSessions: 'Celý program',
     chooseBreakout: 'Vyberte si paralelnú sekciu', location: 'Navigácia po priestoroch', eventInfo: 'Informácie o podujatí',
-    viewMap: 'Otvoriť mapu', mapMissing: 'Organizačný tím doplní pôdorys.',
+    viewMap: 'Otvoriť mapu', downloadFloorPlan: 'Stiahnuť pôdorys (PDF)', mapMissing: 'Organizačný tím doplní pôdorys.',
+    floorPlanFirstPage: 'Pôdorys, prvá strana', floorPlanLoading: 'Načítava sa náhľad pôdorysu…', floorPlanUnavailable: 'Náhľad nie je dostupný. Pôdorys si môžete stiahnuť ako PDF.',
     afterEvent: 'Materiály z podujatia', noMaterials: 'Prezentácie a fotografie budú dostupné po podujatí.',
     before: 'Pred podujatím', live: 'Živá ukážka', after: 'Po podujatí', preview: 'Režim ukážky',
     updated: 'Aktualizácia podujatia', latest: 'Zobrazujú sa najnovšie informácie.',
@@ -116,7 +123,8 @@ export const ui: Record<Lang, Record<string, string>> = {
     attendees: 'Teilnehmende', international: 'internationale Gäste', day: 'Mittwoch, 12. Mai 2027',
     happening: 'Jetzt im Programm', upNext: 'Als Nächstes', allSessions: 'Gesamtes Programm',
     chooseBreakout: 'Wählen Sie Ihre parallele Session', location: 'Orientierung vor Ort', eventInfo: 'Veranstaltungsdetails',
-    viewMap: 'Karte öffnen', mapMissing: 'Der Veranstalter ergänzt den Grundriss.',
+    viewMap: 'Karte öffnen', downloadFloorPlan: 'Grundriss herunterladen (PDF)', mapMissing: 'Der Veranstalter ergänzt den Grundriss.',
+    floorPlanFirstPage: 'Grundriss, erste Seite', floorPlanLoading: 'Grundrissvorschau wird geladen…', floorPlanUnavailable: 'Keine Vorschau verfügbar. Laden Sie den Grundriss als PDF herunter.',
     afterEvent: 'Veranstaltungsmaterialien', noMaterials: 'Präsentationen und Fotos werden nach der Veranstaltung hier bereitgestellt.',
     before: 'Vor der Veranstaltung', live: 'Live-Demo', after: 'Nach der Veranstaltung', preview: 'Vorschaumodus',
     updated: 'Aktualisierung', latest: 'Die aktuellen Informationen werden automatisch angezeigt.',

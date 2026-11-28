@@ -1,13 +1,27 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { languageLabels, seedEvent, ui } from './data'
-import type { EventData, Lang, Localized } from './data'
+import { languageLabels, seedEvent, ui, uploadedFloorPlanType } from './data'
+import type { EventData, Lang, Localized, Room } from './data'
 
 const blankText: Localized = { en: '', sk: '', de: '' }
 const sessionTypes = ['main', 'breakout', 'break', 'lunch'] as const
 const materialTypes = ['slides', 'photo', 'guide', 'other'] as const
-const roomFields = ['roomName', 'building', 'floor', 'equipment', 'mapLink', 'mapImage'] as const
-const roomKeys = ['name', 'building', 'floor', 'equipment', 'mapUrl', 'floorPlanImageUrl'] as const
+const roomFields = ['roomName', 'building', 'floor', 'equipment', 'mapLink'] as const
+const roomKeys = ['name', 'building', 'floor', 'equipment', 'mapUrl'] as const
+const floorPlanTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+const maxFloorPlanBytes = 1024 * 1024
+
+function readFloorPlan(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string' && uploadedFloorPlanType(reader.result)) resolve(reader.result)
+      else reject(new Error('Invalid floor-plan file data.'))
+    }
+    reader.onerror = () => reject(reader.error ?? new Error('Could not read the floor-plan file.'))
+    reader.readAsDataURL(file)
+  })
+}
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="field"><span>{label}</span>{children}</label>
@@ -30,6 +44,8 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
 }) {
   const [language, setLanguage] = useState<Lang>('en')
   const [draft, setDraft] = useState<EventData | null>(null)
+  const [readingFloorPlan, setReadingFloorPlan] = useState(false)
+  const [floorPlanError, setFloorPlanError] = useState<{ roomId: string; message: string } | null>(null)
   const event = draft ?? storedEvent
   const t = ui.en
   const update = (patch: Partial<EventData>) => {
@@ -38,7 +54,38 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
     else void onChange(next)
   }
 
-  return <fieldset className="admin-edit-view event-editor" disabled={pending}>
+  function changeRoom(roomId: string, patch: Partial<Room>) {
+    update({ rooms: event.rooms.map((room) => room.id === roomId ? { ...room, ...patch } : room) })
+  }
+
+  async function uploadFloorPlan(roomId: string, file: File) {
+    setFloorPlanError(null)
+    const type = file.type || (/\.pdf$/i.test(file.name) ? 'application/pdf' : '')
+    if (!floorPlanTypes.includes(type) || file.size === 0 || file.size > maxFloorPlanBytes) {
+      setFloorPlanError({ roomId, message: 'Choose a JPEG, PNG, WebP or PDF file up to 1 MB.' })
+      return
+    }
+    setReadingFloorPlan(true)
+    try {
+      if (type === 'application/pdf' && await file.slice(0, 5).text() !== '%PDF-') {
+        throw new Error('Invalid PDF header.')
+      }
+      const source = await readFloorPlan(file.type ? file : file.slice(0, file.size, type))
+      if (type !== 'application/pdf') {
+        const image = new Image()
+        image.src = source
+        await image.decode()
+      }
+      changeRoom(roomId, { floorPlanImageUrl: source })
+    } catch (error) {
+      console.error('Could not open the floor-plan file.', error)
+      setFloorPlanError({ roomId, message: 'Could not open this file. Choose a valid JPEG, PNG, WebP or PDF file.' })
+    } finally {
+      setReadingFloorPlan(false)
+    }
+  }
+
+  return <fieldset className="admin-edit-view event-editor" disabled={pending || readingFloorPlan}>
     <legend className="sr-only">Event settings</legend>
     <Card title={event.title || 'Untitled event'} action={<Action onClick={onBack}>← All events</Action>}>
       <p>{shared ? 'Select Save event below to share your edits with attendees. Leaving setup discards unsaved changes.' : 'Changes are saved in this browser.'}</p>
@@ -69,10 +116,30 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
       })}
     </Card>
     <Card title={t.roomsSetup} action={<Action onClick={() => update({ rooms: [...event.rooms, { id: crypto.randomUUID(), name: 'New room', building: '', floor: '', equipment: '', mapUrl: '', floorPlanImageUrl: '' }] })}>{t.addRoom}</Action>}>
-      {event.rooms.map((room) => <div className="form-grid event-config-row" key={room.id}>
-        {roomKeys.map((key, index) => <Field label={t[roomFields[index]]} key={key}><input value={room[key]} onChange={(e) => update({ rooms: event.rooms.map((item) => item.id === room.id ? { ...item, [key]: e.target.value } : item) })} /></Field>)}
-        <div><Action onClick={() => update({ rooms: event.rooms.filter((item) => item.id !== room.id), sessions: event.sessions.map((session) => session.roomId === room.id ? { ...session, roomId: '' } : session) })}>Remove room</Action></div>
-      </div>)}
+      {event.rooms.map((room) => {
+        const uploaded = uploadedFloorPlanType(room.floorPlanImageUrl)
+        return <div className="form-grid event-config-row" key={room.id}>
+          {roomKeys.map((key, index) => <Field label={t[roomFields[index]]} key={key}><input value={room[key]} onChange={(e) => changeRoom(room.id, { [key]: e.target.value })} /></Field>)}
+          {!uploaded && <Field label={t.mapImage}><input value={room.floorPlanImageUrl} onChange={(e) => changeRoom(room.id, { floorPlanImageUrl: e.target.value })} /></Field>}
+          <div>
+            <Field label="Upload floor plan (JPEG, PNG, WebP or PDF, up to 1 MB)">
+              <input type="file" accept={[...floorPlanTypes, '.pdf'].join(',')} onChange={(e) => {
+                const file = e.currentTarget.files?.[0]
+                e.currentTarget.value = ''
+                if (file) void uploadFloorPlan(room.id, file)
+              }} />
+            </Field>
+            {floorPlanError?.roomId === room.id && <p role="alert">{floorPlanError.message}</p>}
+            {uploaded && <>
+              {uploaded === 'pdf'
+                ? <p><a href={room.floorPlanImageUrl} download="floor-plan.pdf">{t.downloadFloorPlan}</a></p>
+                : <img className="event-floor-plan" src={room.floorPlanImageUrl} alt={`${room.name} floor-plan preview`} />}
+              <Action onClick={() => { setFloorPlanError(null); changeRoom(room.id, { floorPlanImageUrl: '' }) }}>Remove uploaded floor plan</Action>
+            </>}
+          </div>
+          <div><Action onClick={() => update({ rooms: event.rooms.filter((item) => item.id !== room.id), sessions: event.sessions.map((session) => session.roomId === room.id ? { ...session, roomId: '' } : session) })}>Remove room</Action></div>
+        </div>
+      })}
     </Card>
     <Card title={t.contentSetup} action={<Action onClick={() => update({ materials: [...event.materials, { id: crypto.randomUUID(), title: 'New material', url: '', type: 'other' }] })}>{t.addMaterial}</Action>}>
       <div className="form-grid"><Field label={`${t.announcement} (${languageLabels[language]})`}><textarea value={event.announcement[language]} onChange={(e) => update({ announcement: { ...event.announcement, [language]: e.target.value }, announcementVersion: event.announcementVersion + 1 })} /></Field></div>
