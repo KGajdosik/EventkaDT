@@ -109,6 +109,7 @@ export const languageLabels: Record<Lang, string> = { sk: 'Slovenčina', en: 'En
 export const ui: Record<Lang, Record<string, string>> = {
   en: {
     calendarPrevious: 'Previous month', calendarNext: 'Next month', calendarToday: 'Today',
+    calendarMonth: 'Month', calendarYear: 'Year', calendarGo: 'Go',
     calendarEmpty: 'No events scheduled this month.', calendarUndated: 'Date to be confirmed', calendarUntitled: 'Untitled event',
     manageBooking: 'Check or cancel a booking', bookingCode: 'Private booking code', checkBooking: 'Check status', cancelBooking: 'Cancel booking',
     keepBookingCode: 'Save this private code to check or cancel your booking. Do not share it.',
@@ -158,6 +159,7 @@ export const ui: Record<Lang, Record<string, string>> = {
   },
   sk: {
     calendarPrevious: 'Predchádzajúci mesiac', calendarNext: 'Nasledujúci mesiac', calendarToday: 'Dnes',
+    calendarMonth: 'Mesiac', calendarYear: 'Rok', calendarGo: 'Prejsť',
     calendarEmpty: 'Na tento mesiac nie sú naplánované žiadne podujatia.', calendarUndated: 'Termín bude potvrdený', calendarUntitled: 'Podujatie bez názvu',
     manageBooking: 'Skontrolovať alebo zrušiť rezerváciu', bookingCode: 'Súkromný kód rezervácie', checkBooking: 'Skontrolovať stav', cancelBooking: 'Zrušiť rezerváciu',
     keepBookingCode: 'Uložte si tento súkromný kód na kontrolu alebo zrušenie rezervácie. Nezdieľajte ho.',
@@ -207,6 +209,7 @@ export const ui: Record<Lang, Record<string, string>> = {
   },
   de: {
     calendarPrevious: 'Vorheriger Monat', calendarNext: 'Nächster Monat', calendarToday: 'Heute',
+    calendarMonth: 'Monat', calendarYear: 'Jahr', calendarGo: 'Anzeigen',
     calendarEmpty: 'In diesem Monat sind keine Veranstaltungen geplant.', calendarUndated: 'Termin wird noch bestätigt', calendarUntitled: 'Veranstaltung ohne Titel',
     manageBooking: 'Buchung prüfen oder stornieren', bookingCode: 'Privater Buchungscode', checkBooking: 'Status prüfen', cancelBooking: 'Buchung stornieren',
     keepBookingCode: 'Speichern Sie diesen privaten Code, um Ihre Buchung zu prüfen oder zu stornieren. Geben Sie ihn nicht weiter.',

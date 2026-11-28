@@ -14,7 +14,10 @@
   padding: 18px 20px;
 }
 .calendar-header h2 { margin: 0; }
-.calendar-controls { display: flex; gap: 6px; }
+.calendar-controls, .calendar-jump { display: flex; flex-wrap: wrap; gap: 6px; }
+.calendar-jump { margin-inline-end: 6px; }
+.calendar-jump select, .calendar-jump input { min-height: 44px; }
+.calendar-jump input { width: 6rem; padding-inline: 8px; cursor: text; }
 .calendar-controls button { min-width: 44px; min-height: 44px; }
 .calendar-controls button:disabled { opacity: .45; cursor: default; }
 .calendar-grid {

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { datesOf, ui } from './data'
 import type { Lang } from './data'
@@ -43,12 +44,16 @@ export default function EventCalendar({ records, lang, month, onMonth, onOpen }:
   const dates = [...byDate.keys()].sort()
   const nextDate = dates.find(date => date.slice(0, 7) >= currentMonth) ?? dates[dates.length - 1]
   const visibleMonth = month ?? nextDate?.slice(0, 7) ?? currentMonth
+  const [visibleYear, visibleMonthNumber] = visibleMonth.split('-')
+  const [jumpMonth, setJumpMonth] = useState<string | null>(null)
+  const [jumpYear, setJumpYear] = useState<string | null>(null)
   const first = new Date(`${visibleMonth}-01T00:00:00Z`)
   const daysInMonth = new Date(first.getTime())
   daysInMonth.setUTCMonth(first.getUTCMonth() + 1, 0)
   const leading = (first.getUTCDay() + 6) % 7
   const totalCells = Math.ceil((leading + daysInMonth.getUTCDate()) / 7) * 7
   const monthFormat = new Intl.DateTimeFormat(locales[lang], { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const monthNameFormat = new Intl.DateTimeFormat(locales[lang], { month: 'long', timeZone: 'UTC' })
   const dayFormat = new Intl.DateTimeFormat(locales[lang], { dateStyle: 'full', timeZone: 'UTC' })
   const weekdayFormat = new Intl.DateTimeFormat(locales[lang], { weekday: 'short', timeZone: 'UTC' })
   const colors = new Map([...records].sort((a, b) => a.id.localeCompare(b.id)).map((record, index) => [
@@ -56,10 +61,16 @@ export default function EventCalendar({ records, lang, month, onMonth, onOpen }:
   ]))
   const monthDates = dates.filter(date => date.startsWith(`${visibleMonth}-`))
 
+  function changeMonth(value: string) {
+    setJumpMonth(null)
+    setJumpYear(null)
+    onMonth(value)
+  }
+
   function moveMonth(offset: number) {
     const next = new Date(first.getTime())
     next.setUTCMonth(next.getUTCMonth() + offset)
-    if (next.getUTCFullYear() >= 1 && next.getUTCFullYear() <= 9999) onMonth(dateKey(next).slice(0, 7))
+    if (next.getUTCFullYear() >= 1 && next.getUTCFullYear() <= 9999) changeMonth(dateKey(next).slice(0, 7))
   }
 
   function eventButtons(entries: EventRecord[], date?: string) {
@@ -76,8 +87,27 @@ export default function EventCalendar({ records, lang, month, onMonth, onOpen }:
     <header className="calendar-header">
       <h2 id="calendar-month" aria-live="polite">{monthFormat.format(first)}</h2>
       <div className="calendar-controls">
+        <form className="calendar-jump" onSubmit={event => {
+          event.preventDefault()
+          const year = String(Number(jumpYear ?? visibleYear)).padStart(4, '0')
+          changeMonth(`${year}-${jumpMonth ?? visibleMonthNumber}`)
+        }}>
+          <label><span className="sr-only">{t.calendarMonth}</span>
+            <select className="secondary-button" value={jumpMonth ?? visibleMonthNumber} onChange={event => setJumpMonth(event.target.value)}>
+              {Array.from({ length: 12 }, (_, index) => {
+                const value = String(index + 1).padStart(2, '0')
+                return <option key={value} value={value}>{monthNameFormat.format(new Date(Date.UTC(2024, index, 1)))}</option>
+              })}
+            </select>
+          </label>
+          <label><span className="sr-only">{t.calendarYear}</span>
+            <input className="secondary-button" type="number" min="1" max="9999" step="1" required
+              value={jumpYear ?? String(Number(visibleYear))} onChange={event => setJumpYear(event.target.value)} />
+          </label>
+          <button type="submit" className="secondary-button">{t.calendarGo}</button>
+        </form>
         <button type="button" className="secondary-button" aria-label={t.calendarPrevious} disabled={visibleMonth === '0001-01'} onClick={() => moveMonth(-1)}>‹</button>
-        <button type="button" className="secondary-button" onClick={() => onMonth(currentMonth)}>{t.calendarToday}</button>
+        <button type="button" className="secondary-button" onClick={() => changeMonth(currentMonth)}>{t.calendarToday}</button>
         <button type="button" className="secondary-button" aria-label={t.calendarNext} disabled={visibleMonth === '9999-12'} onClick={() => moveMonth(1)}>›</button>
       </div>
     </header>
