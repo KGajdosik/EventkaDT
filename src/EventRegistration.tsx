@@ -4,6 +4,7 @@ import { datesOf, formatEventDate, registrationChoices, registrationLimits, ui, 
 import type { EventData, Lang, Registration } from './data'
 import { bookingAvailability, BookingNotFoundError, listRegistrations, manageBooking, registerForEvent, RegistrationFormChangedError } from './eventBackend'
 import type { Booking, BookingAvailability } from './eventBackend'
+import { registrationWorkbook } from './registrationExport'
 
 function focusHeading(heading: HTMLHeadingElement | null) {
   heading?.focus()
@@ -170,31 +171,40 @@ export function EventRegistrations({ eventId, organiserCode, shared }: {
   shared: boolean
 }) {
   const [entries, setEntries] = useState<Registration[] | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [action, setAction] = useState<'view' | 'download' | null>(null)
+  const [error, setError] = useState('')
 
-  async function load() {
-    setLoading(true)
-    setFailed(false)
+  async function load(nextAction: 'view' | 'download') {
+    setAction(nextAction)
+    setError('')
     try {
-      setEntries(await listRegistrations(eventId, organiserCode))
+      const latest = await listRegistrations(eventId, organiserCode)
+      setEntries(latest)
+      if (nextAction === 'download' && latest.length > 0) {
+        const workbook = await registrationWorkbook(latest)
+        await workbook.toFile(`${eventId}-registrations.xlsx`)
+      }
     } catch (error) {
-      console.error('Could not load event registrations.', error)
-      setFailed(true)
+      const message = nextAction === 'download' ? 'Could not download registrations.' : 'Could not load registrations.'
+      console.error(message, error)
+      setError(`${message} Please try again.`)
     } finally {
-      setLoading(false)
+      setAction(null)
     }
   }
 
   return <section className="form-card">
-    <div className="form-card-heading"><h3>Registrations</h3><button type="button" className="secondary-button" disabled={loading} onClick={() => void load()}>{entries ? 'Refresh registrations' : 'View registrations'}</button></div>
+    <div className="form-card-heading"><h3>Registrations</h3><div className="registration-actions">
+      <button type="button" className="secondary-button" disabled={action !== null} onClick={() => void load('view')}>{entries ? 'Refresh registrations' : 'View registrations'}</button>
+      <button type="button" className="secondary-button" disabled={action !== null} onClick={() => void load('download')}>Download Excel</button>
+    </div></div>
     <p>{shared ? 'Anyone with the organiser demo code can read submitted answers. Use test data only.' : 'Only registrations saved in this browser appear here. Use test data only.'}</p>
-    {loading && <p role="status">Loading registrations…</p>}
-    {failed && <p role="alert">Could not load registrations. Please try again.</p>}
-    {entries && !loading && !failed && (entries.length ? <ol className="registration-entries">{entries.map(entry =>
+    {action && <p role="status">{action === 'download' ? 'Preparing Excel download…' : 'Loading registrations…'}</p>}
+    {error && <p role="alert">{error}</p>}
+    {entries && !action && !error && (entries.length ? <ol className="registration-entries">{entries.map(entry =>
       <li key={entry.id}><time dateTime={entry.submittedAt}>{new Date(entry.submittedAt).toLocaleString()}</time>
         {entry.date && <p>{formatEventDate(entry.date)} · {ui.en[entry.status]}</p>}<dl>{entry.answers.map(({ label, value }, index) =>
         <div key={index}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}</dl></li>
-    )}</ol> : <p>No registrations yet.</p>)}
+    )}</ol> : <p role="status">No registrations yet.</p>)}
   </section>
 }

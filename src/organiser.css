@@ -34,6 +34,7 @@
 .registration-options legend { font-weight: 700; }
 .registration-check { display: flex; align-items: flex-start; gap: 8px; }
 .booking-code { overflow-wrap: anywhere; }
+.registration-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .registration-entries { padding-left: 24px; overflow-wrap: anywhere; }
 .registration-entries dt { font-weight: 700; }
 .registration-entries dd { margin: 0 0 8px; }
