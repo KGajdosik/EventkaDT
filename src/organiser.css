@@ -27,6 +27,16 @@
 .attendee-back { margin-top: 18px; }
 .event-floor-plan { display: block; max-width: 100%; margin-top: 12px; }
 .session-join { display: inline-block; margin: 6px 0 10px 12px; color: #a00058; font-weight: 700; }
+.registration-card { max-width: 720px; margin: 24px auto; }
+.registration-card fieldset { border: 0; padding: 0; min-width: 0; }
+.registration-submit { margin-top: 16px; }
+.registration-card .registration-options { display: grid; gap: 8px; margin: 12px 0; }
+.registration-options legend { font-weight: 700; }
+.registration-check { display: flex; align-items: flex-start; gap: 8px; }
+.booking-code { overflow-wrap: anywhere; }
+.registration-entries { padding-left: 24px; overflow-wrap: anywhere; }
+.registration-entries dt { font-weight: 700; }
+.registration-entries dd { margin: 0 0 8px; }
 .event-editor { border: 0; padding: 0; min-width: 0; }
 .event-save { position: sticky; bottom: 12px; justify-self: start; }
 .attendee-home .event-heading { padding-top: 20px; }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { attendanceModeOf, meetingUrl, ui } from './data'
+import { attendanceModeOf, datesOf, meetingUrl, ui } from './data'
 import type { EventData, Lang, Room, Session } from './data'
 
 export type Phase = 'before' | 'live' | 'after'
@@ -64,7 +64,7 @@ export default function AgendaView({ event, lang, phase, onExplore }: {
   const happening = phase === 'live' ? sessions.filter((session) => session.start <= liveTime && session.end > liveTime) : []
   const upcoming = (phase === 'live' ? sessions.filter((session) => session.start > liveTime) : sessions).slice(0, 2)
   const heading = happening.length ? t.happening : phase === 'after' ? t.afterEvent : t.upNext
-  const date = event.date ? new Date(`${event.date}T12:00:00Z`) : null
+  const date = event.date && datesOf(event).length === 1 ? new Date(`${event.date}T12:00:00Z`) : null
   const dateLabel = date && new Intl.DateTimeFormat(lang === 'sk' ? 'sk-SK' : lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(date).toLocaleUpperCase(lang)
   const card = (session: Session, compact = false) => <SessionCard key={session.id} session={session} room={rooms.get(session.roomId)} mode={mode} lang={lang}
     compact={compact} expanded={selected === session.id} onClick={() => setSelected(selected === session.id ? null : session.id)} />

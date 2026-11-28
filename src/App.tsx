@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { attendanceModeOf, languageLabels, seedEvent, STORAGE_KEY, ui, uploadedFloorPlanType } from './data'
+import { attendanceModeOf, datesOf, formatEventDate, languageLabels, seedEvent, STORAGE_KEY, ui, uploadedFloorPlanType } from './data'
 import type { EventData, Lang } from './data'
 import EventConfiguration from './EventConfiguration'
+import EventRegistration, { EventRegistrations } from './EventRegistration'
 import PdfFloorPlan from './PdfFloorPlan'
 import AgendaView, { eventInitials } from './AgendaView'
 import type { Phase } from './AgendaView'
-import { listSharedEvents, localDemoCode, sharedEvents, writeSharedEvent } from './eventBackend'
+import { checkLocalBookingDates, listSharedEvents, localDemoCode, sharedEvents, writeSharedEvent } from './eventBackend'
 import type { EventRecord } from './eventBackend'
 import './organiser.css'
 
@@ -33,9 +34,8 @@ function loadRecords(): EventRecord[] {
   }
 }
 
-function formatDate(value: string) {
-  if (!value) return 'Date to be confirmed'
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`))
+function eventDateLabel(event: EventData, lang: Lang = 'en') {
+  return datesOf(event).filter(item => item.date).map(item => formatEventDate(item.date, lang)).join(' · ') || formatEventDate('', lang)
 }
 
 function webUrl(value: string) {
@@ -55,6 +55,7 @@ function App() {
   const [loading, setLoading] = useState(sharedEvents)
   const refreshId = useRef(0)
   const [attendeeId, setAttendeeId] = useState<string | null>(null)
+  const [registrationOpen, setRegistrationOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [section, setSection] = useState<'agenda' | 'explore' | 'materials'>('agenda')
   const attendeeEvent = publicRecords.find((record) => record.id === attendeeId)
@@ -146,6 +147,15 @@ function App() {
 
   async function updateActive(next: EventData) {
     if (!editingEvent) return false
+    if (!sharedEvents) {
+      try {
+        checkLocalBookingDates(editingEvent.id, editingEvent.event, next)
+      } catch (error) {
+        console.error('Could not update local event dates.', error)
+        setToast(error instanceof Error ? error.message : 'Could not save event dates.')
+        return false
+      }
+    }
     const saved = await changeRecord({ ...editingEvent, event: next }, 'update')
     if (saved && sharedEvents) setToast('Event saved.')
     return saved
@@ -153,6 +163,7 @@ function App() {
 
   function openEvent(id: string) {
     setAttendeeId(id)
+    setRegistrationOpen(false)
     setPhase('before')
     setSection('agenda')
   }
@@ -233,19 +244,23 @@ function App() {
       {loadError && <p role="alert">{loadError} <button className="quiet-button" onClick={() => void refreshEvents()}>Retry</button></p>}
       {!loading && !loadError && records.length === 0 && <p>No events yet.</p>}
       <div className="event-list-view event-record-list">{records.map((record) => <article className="event-record" key={record.id}>
-        <button className="event-record-main" onClick={() => openEvent(record.id)}><span className="event-record-icon" aria-hidden="true">✳</span><span className="event-record-copy"><b>{record.event.title || 'Untitled event'}</b><small>{formatDate(record.event.date)}</small></span><span className="event-record-open" aria-hidden="true">→</span></button>
+        <button className="event-record-main" onClick={() => openEvent(record.id)}><span className="event-record-icon" aria-hidden="true">✳</span><span className="event-record-copy"><b>{record.event.title || 'Untitled event'}</b><small>{eventDateLabel(record.event, lang)}</small></span><span className="event-record-open" aria-hidden="true">→</span></button>
       </article>)}</div>
     </main> : !isAdmin ? <main className="page-wrap attendee-home">
+      {registrationOpen && attendeeEvent ? <EventRegistration key={attendeeEvent.id} eventId={attendeeEvent.id} event={event} lang={lang} onBack={() => setRegistrationOpen(false)} /> : <>
       <button className="quiet-button attendee-back" onClick={() => setAttendeeId(null)}>← {listLabel}</button>
-      <div className="event-heading"><div><div className="eyebrow"><span className="eyebrow-line" />{t.eventInfo}</div><h1>{event.title}<span className="heading-period">.</span></h1><div className="event-meta"><span>{formatDate(event.date)}</span><i /><span>{event.attendees} {t.attendees}</span><i /><span>{event.internationalGuests} {t.international}</span>{mode !== 'onsite' && <><i /><span>{t[mode]}</span></>}</div></div>
+      <div className="event-heading"><div><div className="eyebrow"><span className="eyebrow-line" />{t.eventInfo}</div><h1>{event.title}<span className="heading-period">.</span></h1><div className="event-meta"><span>{eventDateLabel(event, lang)}</span><i /><span>{event.attendees} {t.attendees}</span><i /><span>{event.internationalGuests} {t.international}</span>{mode !== 'onsite' && <><i /><span>{t[mode]}</span></>}</div></div>
         <div className="phase-switch" aria-label={t.preview}><span className="phase-caption">{t.preview}</span>{(['before', 'live', 'after'] as Phase[]).map((value) => <button key={value} className={phase === value ? 'selected' : ''} onClick={() => setPhase(value)}>{t[value]}</button>)}</div>
       </div>
       <section className={`hero hero-${phase}`}>
         <div className="hero-copy">
-          <span className="hero-kicker">{formatDate(event.date).toUpperCase()} · {t[phase]}</span>
+          <span className="hero-kicker">{eventDateLabel(event, lang).toUpperCase()} · {t[phase]}</span>
           <h2>{phase === 'live' ? t.liveTitle.replace('{event}', () => event.title) : phase === 'after' ? t.afterTitle : t.beforeTitle}</h2>
           <p>{phase === 'live' ? (mode === 'online' ? t.liveOnlineText : t.liveText) : phase === 'after' ? t.afterText : (mode === 'online' ? t.beforeOnlineText : t.beforeText)}</p>
-          <button className="hero-cta" onClick={() => setSection(phase === 'after' ? 'materials' : 'agenda')}>{phase === 'after' ? t.materials : t.agenda}<span aria-hidden="true">→</span></button>
+          <button className="hero-cta" onClick={() => {
+            if (phase === 'before') setRegistrationOpen(true)
+            else setSection(phase === 'after' ? 'materials' : 'agenda')
+          }}>{phase === 'before' ? t.register : phase === 'after' ? t.materials : t.agenda}<span aria-hidden="true">→</span></button>
         </div>
         <div className="hero-art" aria-hidden="true"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="art-core"><span>{eventInitials(event.title)}</span></div><div className="art-spark spark-one"/><div className="art-spark spark-two"/><div className="art-line line-one"/><div className="art-line line-two"/><span className="art-word">BEYOND<br/>THE AGENDA</span></div>
         <div className="hero-bottom"><span>{event.title}</span><span>{event.date.slice(0, 4)}</span></div>
@@ -268,6 +283,7 @@ function App() {
         </article>
       }) : <p>{t.mapMissing}</p>}</section>}
       {activeSection === 'materials' && <section className="event-record-list"><h2>{t.materials}</h2>{event.materials.length ? event.materials.map((material) => <article className="side-card" key={material.id}>{webUrl(material.url) ? <a href={webUrl(material.url)}>{material.title}</a> : <span>{material.title}</span>}</article>) : <p>{t.noMaterials}</p>}</section>}
+      </>}
       <footer className="footer"><span>eventka<span>DT</span> · {event.title}</span><span>{sharedEvents ? 'Events are shared across devices.' : t.storageNote}</span></footer>
     </main> : <main className="admin-layout organiser-layout">
       <aside className="admin-sidebar"><div className="admin-badge"><span className="admin-badge-icon">⚙</span><span><b>Organiser</b><small>EVENTKADT · {sharedEvents ? 'SHARED WORKSPACE' : 'LOCAL WORKSPACE'}</small></span></div><nav>
@@ -278,11 +294,14 @@ function App() {
       <section className="admin-main"><div className="admin-head"><div><div className="eyebrow"><span className="eyebrow-line" />ORGANISER WORKSPACE</div><h2>{view === 'list' ? 'List of Events' : view === 'create' ? 'Add new Event' : 'Event setup'}</h2><p>{sharedEvents ? 'Manage events shared with attendees.' : 'Manage your event information in this browser.'}</p></div><span className="draft-badge"><span/>{sharedEvents ? 'SHARED DEMO' : 'LOCAL DEMO'}</span></div>
         <div className="admin-notice"><span>i</span><span>{sharedEvents ? 'Events are stored in the shared backend. Anyone with the demo code can manage all events. Do not enter sensitive information.' : `Events are stored in this browser only. Demo access code: ${localDemoCode}. This code is not production security.`}</span></div>
         {view === 'list' && <section className="event-list-view"><div className="event-list-heading"><div><h3>Your events</h3><p>{records.length} {records.length === 1 ? 'event' : 'events'} in this workspace</p></div><button className="primary-button" disabled={pending} onClick={() => setView('create')}>＋ Add new Event</button></div>
-          <div className="event-record-list">{records.map((record) => <article className={`event-record ${record.id === editingId ? 'current' : ''}`} key={record.id}><button className="event-record-main" disabled={pending} onClick={() => { setEditingId(record.id); setView('edit') }}><span className="event-record-icon">✳</span><span className="event-record-copy"><b>{record.event.title || 'Untitled event'}</b><small>{formatDate(record.event.date)} · {record.event.sessions.length} sessions · {record.event.rooms.length} rooms</small></span><span className="event-record-open">Open →</span></button><button className="small-remove" disabled={pending} aria-label={`Delete ${record.event.title}`} onClick={() => removeEvent(record.id)}>×</button></article>)}</div>
+          <div className="event-record-list">{records.map((record) => <article className={`event-record ${record.id === editingId ? 'current' : ''}`} key={record.id}><button className="event-record-main" disabled={pending} onClick={() => { setEditingId(record.id); setView('edit') }}><span className="event-record-icon">✳</span><span className="event-record-copy"><b>{record.event.title || 'Untitled event'}</b><small>{eventDateLabel(record.event)} · {record.event.sessions.length} sessions · {record.event.rooms.length} rooms</small></span><span className="event-record-open">Open →</span></button><button className="small-remove" disabled={pending} aria-label={`Delete ${record.event.title}`} onClick={() => removeEvent(record.id)}>×</button></article>)}</div>
         </section>}
         {view === 'create' && <form className="form-card create-event-form" onSubmit={createEvent}><div className="form-card-heading"><div><h3>Event details</h3><p>Start with a name and date. You can add the programme, rooms and attendee information after creating the event.</p></div></div><div className="form-grid"><label className="field wide"><span>Event name</span><input name="title" required maxLength={200} disabled={pending} autoFocus placeholder="e.g. TECH FORWARD" /></label><label className="field"><span>Event date</span><input name="date" type="date" required disabled={pending} /></label></div><div className="create-actions"><button type="button" className="quiet-button" disabled={pending} onClick={() => setView('list')}>Cancel</button><button className="primary-button" disabled={pending}>Create event <span>→</span></button></div></form>}
         {view === 'edit' && (editingEvent
-          ? <EventConfiguration key={editingEvent.id} event={editingEvent.event} onChange={updateActive} onBack={() => setView('list')} shared={sharedEvents} pending={pending} />
+          ? <Fragment key={editingEvent.id}>
+            <EventConfiguration event={editingEvent.event} onChange={updateActive} onBack={() => setView('list')} shared={sharedEvents} pending={pending} />
+            {acceptedCode !== null && <EventRegistrations eventId={editingEvent.id} organiserCode={acceptedCode} shared={sharedEvents} />}
+          </Fragment>
           : <p role="status">This event is no longer available. Open another event from the list.</p>)}
       </section>
     </main>}

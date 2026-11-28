@@ -28,9 +28,24 @@ export type Material = { id: string; title: string; url: string; type: 'slides' 
 export const attendanceModes = ['onsite', 'online', 'hybrid'] as const
 export type AttendanceMode = typeof attendanceModes[number]
 
+export const registrationFieldTypes = ['text', 'email', 'checkbox', 'choice'] as const
+export type RegistrationField = { id: string; label: string; required: boolean; type?: typeof registrationFieldTypes[number]; options?: string[] }
+export type EventDate = { date: string; label: string; capacity: number | null }
+export type BookingStatus = 'confirmed' | 'waitlisted' | 'cancelled'
+export type Registration = {
+  id: string
+  submittedAt: string
+  date: string
+  status: BookingStatus
+  answers: { label: string; value: string }[]
+}
+export const registrationLimits = { fields: 20, label: 100, answer: 500, dates: 30, options: 12, capacity: 10000 }
+
 export type EventData = {
   title: string
   attendanceMode?: AttendanceMode
+  registrationFields?: RegistrationField[]
+  eventDates?: EventDate[]
   date: string
   attendees: number
   internationalGuests: number
@@ -42,6 +57,33 @@ export type EventData = {
   materials: Material[]
   announcement: Localized
   announcementVersion: number
+}
+
+export function datesOf(event: EventData): EventDate[] {
+  return event.eventDates ?? [{ date: event.date, label: '', capacity: null }]
+}
+
+export function validEventDates(dates: EventDate[]) {
+  return dates.length > 0 && dates.length <= registrationLimits.dates &&
+    new Set(dates.map(item => item.date)).size === dates.length &&
+    dates.every(item => /^\d{4}-\d{2}-\d{2}$/.test(item.date) && (item.capacity === null ||
+      (Number.isInteger(item.capacity) && item.capacity >= 1 && item.capacity <= registrationLimits.capacity)))
+}
+
+export function registrationChoices(field: RegistrationField) {
+  return (field.options ?? []).map(option => option.trim()).filter(Boolean)
+}
+
+export function validRegistrationField(field: RegistrationField) {
+  const choices = registrationChoices(field)
+  return Boolean(field.label.trim()) && (field.type !== 'choice' ||
+    (choices.length >= 2 && choices.length <= registrationLimits.options && new Set(choices).size === choices.length &&
+      choices.every(choice => choice.length <= registrationLimits.label)))
+}
+
+export function formatEventDate(value: string, lang: Lang = 'en') {
+  if (!value) return 'Date to be confirmed'
+  return new Intl.DateTimeFormat({ en: 'en-GB', sk: 'sk-SK', de: 'de-DE' }[lang], { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`))
 }
 
 export function attendanceModeOf(event: EventData): AttendanceMode {
@@ -66,6 +108,16 @@ export const languageLabels: Record<Lang, string> = { sk: 'Slovenčina', en: 'En
 
 export const ui: Record<Lang, Record<string, string>> = {
   en: {
+    manageBooking: 'Check or cancel a booking', bookingCode: 'Private booking code', checkBooking: 'Check status', cancelBooking: 'Cancel booking',
+    keepBookingCode: 'Save this private code to check or cancel your booking. Do not share it.',
+    confirmed: 'Booking confirmed', waitlisted: 'On the waitlist', cancelled: 'Booking cancelled', bookingNotFound: 'No booking found for that code.',
+    chooseDate: 'Choose your preferred date', waitlistChoice: 'Full — join waitlist', availabilityUnavailable: 'Seat counts are unavailable. Your status is confirmed when you submit.',
+    bookingEmail: 'Booking email', noAnswer: 'No answer',
+    register: 'Register', registrationUnavailable: 'Registration is not open yet.', registrationSubmit: 'Submit registration',
+    registrationNotice: 'Demo only. Enter test data, not real personal information. Emails are not sent in this demo.',
+    registrationOptional: 'Optional', registrationRequired: 'Fill in each required field.',
+    registrationChanged: 'The form has changed. Go back and reopen registration.',
+    registrationFailed: 'Could not submit the registration. Please try again.',
     onsite: 'On-site only', online: 'Online only', hybrid: 'Online and on-site', joinOnline: 'Join online',
     beforeOnlineText: 'Check the agenda and find the links to join your sessions online.',
     liveOnlineText: 'See what is happening now and join your session online.',
@@ -103,6 +155,16 @@ export const ui: Record<Lang, Record<string, string>> = {
     storageNote: 'Demo changes are saved in this browser and sync across open tabs on this device.',
   },
   sk: {
+    manageBooking: 'Skontrolovať alebo zrušiť rezerváciu', bookingCode: 'Súkromný kód rezervácie', checkBooking: 'Skontrolovať stav', cancelBooking: 'Zrušiť rezerváciu',
+    keepBookingCode: 'Uložte si tento súkromný kód na kontrolu alebo zrušenie rezervácie. Nezdieľajte ho.',
+    confirmed: 'Rezervácia potvrdená', waitlisted: 'Na čakacej listine', cancelled: 'Rezervácia zrušená', bookingNotFound: 'Pre tento kód sa nenašla žiadna rezervácia.',
+    chooseDate: 'Vyberte preferovaný termín', waitlistChoice: 'Obsadené — pridať sa na čakaciu listinu', availabilityUnavailable: 'Počty miest nie sú dostupné. Stav zistíte po odoslaní.',
+    bookingEmail: 'E-mail rezervácie', noAnswer: 'Bez odpovede',
+    register: 'Registrovať sa', registrationUnavailable: 'Registrácia ešte nie je otvorená.', registrationSubmit: 'Odoslať registráciu',
+    registrationNotice: 'Len ukážka. Zadajte testovacie údaje, nie skutočné osobné údaje. E-maily sa v ukážke neodosielajú.',
+    registrationOptional: 'Nepovinné', registrationRequired: 'Vyplňte všetky povinné polia.',
+    registrationChanged: 'Formulár sa zmenil. Vráťte sa a znova otvorte registráciu.',
+    registrationFailed: 'Registráciu sa nepodarilo odoslať. Skúste to znova.',
     onsite: 'Len osobne', online: 'Len online', hybrid: 'Online aj osobne', joinOnline: 'Pripojiť sa online',
     beforeOnlineText: 'Pozrite si program a odkazy na pripojenie k online sekciám.',
     liveOnlineText: 'Pozrite si aktuálny program a pripojte sa k sekcii online.',
@@ -140,6 +202,16 @@ export const ui: Record<Lang, Record<string, string>> = {
     storageNote: 'Ukážkové zmeny sa ukladajú v tomto prehliadači a synchronizujú sa medzi otvorenými kartami v tomto zariadení.',
   },
   de: {
+    manageBooking: 'Buchung prüfen oder stornieren', bookingCode: 'Privater Buchungscode', checkBooking: 'Status prüfen', cancelBooking: 'Buchung stornieren',
+    keepBookingCode: 'Speichern Sie diesen privaten Code, um Ihre Buchung zu prüfen oder zu stornieren. Geben Sie ihn nicht weiter.',
+    confirmed: 'Buchung bestätigt', waitlisted: 'Auf der Warteliste', cancelled: 'Buchung storniert', bookingNotFound: 'Für diesen Code wurde keine Buchung gefunden.',
+    chooseDate: 'Wählen Sie Ihren Wunschtermin', waitlistChoice: 'Ausgebucht — auf die Warteliste', availabilityUnavailable: 'Die Anzahl freier Plätze ist nicht verfügbar. Den Status sehen Sie nach dem Absenden.',
+    bookingEmail: 'E-Mail für die Buchung', noAnswer: 'Keine Antwort',
+    register: 'Registrieren', registrationUnavailable: 'Die Registrierung ist noch nicht geöffnet.', registrationSubmit: 'Registrierung absenden',
+    registrationNotice: 'Nur Demo. Geben Sie Testdaten ein, keine echten personenbezogenen Daten. In dieser Demo werden keine E-Mails versendet.',
+    registrationOptional: 'Optional', registrationRequired: 'Füllen Sie alle Pflichtfelder aus.',
+    registrationChanged: 'Das Formular wurde geändert. Gehen Sie zurück und öffnen Sie die Registrierung erneut.',
+    registrationFailed: 'Die Registrierung konnte nicht gesendet werden. Bitte versuchen Sie es erneut.',
     onsite: 'Nur vor Ort', online: 'Nur online', hybrid: 'Online und vor Ort', joinOnline: 'Online teilnehmen',
     beforeOnlineText: 'Sehen Sie sich das Programm an und finden Sie die Links zur Online-Teilnahme.',
     liveOnlineText: 'Sehen Sie, was gerade läuft, und nehmen Sie online teil.',

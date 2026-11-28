@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { attendanceModeOf, attendanceModes, languageLabels, meetingUrl, seedEvent, ui, uploadedFloorPlanType } from './data'
-import type { EventData, Lang, Localized, Room } from './data'
+import { attendanceModeOf, attendanceModes, datesOf, languageLabels, meetingUrl, registrationChoices, registrationFieldTypes, registrationLimits, seedEvent, ui, uploadedFloorPlanType, validEventDates, validRegistrationField } from './data'
+import type { EventData, EventDate, Lang, Localized, Room } from './data'
 
 const blankText: Localized = { en: '', sk: '', de: '' }
 const sessionTypes = ['main', 'breakout', 'break', 'lunch'] as const
@@ -10,6 +10,17 @@ const roomFields = ['roomName', 'building', 'floor', 'equipment', 'mapLink'] as 
 const roomKeys = ['name', 'building', 'floor', 'equipment', 'mapUrl'] as const
 const floorPlanTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
 const maxFloorPlanBytes = 1024 * 1024
+
+function nextEventDate(dates: EventDate[]) {
+  const last = dates[dates.length - 1]?.date
+  if (!last) return undefined
+  const next = new Date(`${last}T12:00:00Z`)
+  do {
+    next.setUTCDate(next.getUTCDate() + 1)
+    if (!Number.isFinite(next.getTime()) || next.getUTCFullYear() > 9999) return undefined
+  } while (dates.some(item => item.date === next.toISOString().slice(0, 10)))
+  return next.toISOString().slice(0, 10)
+}
 
 function readFloorPlan(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -47,6 +58,11 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
   const [readingFloorPlan, setReadingFloorPlan] = useState(false)
   const [floorPlanError, setFloorPlanError] = useState<{ roomId: string; message: string } | null>(null)
   const event = draft ?? storedEvent
+  const registrationFields = event.registrationFields ?? []
+  const invalidFields = registrationFields.some(field => !validRegistrationField(field))
+  const dates = datesOf(event)
+  const invalidDates = !validEventDates(dates)
+  const nextDate = invalidDates ? undefined : nextEventDate(dates)
   const mode = attendanceModeOf(event)
   const invalidJoinUrl = (value?: string) => Boolean(value?.trim() && !meetingUrl(value))
   const hasInvalidJoinUrl = mode !== 'onsite' && event.sessions.some(session => invalidJoinUrl(session.joinUrl))
@@ -59,6 +75,10 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
 
   function changeRoom(roomId: string, patch: Partial<Room>) {
     update({ rooms: event.rooms.map((room) => room.id === roomId ? { ...room, ...patch } : room) })
+  }
+
+  function changeDates(next: EventDate[]) {
+    update({ date: next[0].date, eventDates: next })
   }
 
   async function uploadFloorPlan(roomId: string, file: File) {
@@ -94,7 +114,6 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
       <p>{shared ? 'Select Save event below to share your edits with attendees. Leaving setup discards unsaved changes.' : 'Changes are saved in this browser.'}</p>
       <div className="form-grid">
         <Field label={t.eventName}><input value={event.title} onChange={(e) => update({ title: e.target.value })} /></Field>
-        <Field label={t.dateLabel}><input type="date" value={event.date} onChange={(e) => update({ date: e.target.value })} /></Field>
         <Field label="Attendance format"><select value={mode} onChange={(e) => {
           const next = attendanceModes.find(item => item === e.target.value)
           if (next) update({ attendanceMode: next })
@@ -106,6 +125,42 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
         <Field label="Editing language"><select value={language} onChange={(e) => setLanguage(e.target.value as Lang)}>{seedEvent.languages.map((code) => <option key={code} value={code}>{languageLabels[code]}</option>)}</select></Field>
         <Field label={`${t.eventDescription} (${languageLabels[language]})`}><textarea value={event.description[language]} onChange={(e) => update({ description: { ...event.description, [language]: e.target.value } })} /></Field>
       </div>
+    </Card>
+    <Card title="Event dates" action={<button type="button" className="secondary-button" disabled={dates.length >= registrationLimits.dates || !nextDate} onClick={() => {
+      if (nextDate) changeDates([...dates, { date: nextDate, label: '', capacity: null }])
+    }}>Add event date</button>}>
+      <p>Leave capacity blank for unlimited seats. When a date is full, attendees can join its waitlist.</p>
+      {dates.map((item, index) => {
+        const change = (patch: Partial<EventDate>) => changeDates(dates.map((date, i) => i === index ? { ...date, ...patch } : date))
+        return <div className="form-grid event-config-row" key={index}>
+          <Field label={index === 0 ? t.dateLabel : `Event date ${index + 1}`}><input type="date" required value={item.date} onChange={e => change({ date: e.target.value })} /></Field>
+          <Field label="Date label (optional)"><input maxLength={registrationLimits.label} value={item.label} onChange={e => change({ label: e.target.value })} /></Field>
+          <Field label="Capacity (optional)"><input type="number" min="1" max={registrationLimits.capacity} value={item.capacity ?? ''} onChange={e => change({ capacity: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
+          {index > 0 && <div><Action onClick={() => changeDates(dates.filter((_, i) => i !== index))}>Remove date</Action></div>}
+        </div>
+      })}
+      {invalidDates && <p role="status">Enter distinct dates and capacities between 1 and {registrationLimits.capacity}, or leave capacity blank.</p>}
+    </Card>
+    <Card title="Registration form" action={<button type="button" className="secondary-button" disabled={registrationFields.length >= registrationLimits.fields} onClick={() =>
+      update({ registrationFields: [...registrationFields, { id: crypto.randomUUID(), label: '', required: true }] })
+    }>Add form field</button>}>
+      <p>Add up to {registrationLimits.fields} questions. A booking email is collected for test waitlist notifications. Use test data only.</p>
+      {registrationFields.map(field => {
+        const change = (patch: Partial<typeof field>) => update({
+          registrationFields: registrationFields.map(item => item.id === field.id ? { ...item, ...patch } : item),
+        })
+        return <div className="form-grid event-config-row" key={field.id}>
+          <Field label="Field name"><input value={field.label} maxLength={registrationLimits.label} required onChange={e => change({ label: e.target.value })} /></Field>
+          <Field label="Field type"><select value={field.type ?? 'text'} onChange={e => {
+            const type = registrationFieldTypes.find(item => item === e.target.value)
+            if (type) change({ type })
+          }}>{registrationFieldTypes.map((type, i) => <option key={type} value={type}>{['Short text', 'Email address', 'Checkbox', 'Single choice'][i]}</option>)}</select></Field>
+          {field.type === 'choice' && <Field label="Choices (one per line)"><textarea value={(field.options ?? []).join('\n')} onChange={e => change({ options: e.target.value.split('\n') })} /></Field>}
+          <label className="event-language-option"><input type="checkbox" checked={field.required} onChange={e => change({ required: e.target.checked })} />Required</label>
+          <div><Action onClick={() => update({ registrationFields: registrationFields.filter(item => item.id !== field.id) })}>Remove form field</Action></div>
+        </div>
+      })}
+      {invalidFields && <p role="status">Name each field and enter 2–{registrationLimits.options} distinct choices for single-choice fields (up to {registrationLimits.label} characters each).</p>}
     </Card>
     <Card title={t.agendaSetup} action={<Action onClick={() => update({ sessions: [...event.sessions, { id: crypto.randomUUID(), title: { ...blankText, en: 'New session' }, description: blankText, start: '09:00', end: '10:00', roomId: '', speaker: '', type: 'main' }] })}>{t.addSession}</Action>}>
       {mode !== 'onsite' && <p>Meeting links are visible to anyone who can view the event. Use links intended for attendees.</p>}
@@ -165,8 +220,11 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
         </div>
       })}
     </Card>
-    {shared && <button className="primary-button event-save" disabled={!draft || hasInvalidJoinUrl} onClick={async () => {
-      if (draft && await onChange(draft)) setDraft(null)
+    {shared && <button className="primary-button event-save" disabled={!draft || hasInvalidJoinUrl || invalidFields || invalidDates} onClick={async () => {
+      if (draft && await onChange({ ...draft, registrationFields: registrationFields.map(field => ({
+        id: field.id, label: field.label.trim(), required: field.required, type: field.type ?? 'text',
+        ...(field.type === 'choice' ? { options: registrationChoices(field) } : {}),
+      })) })) setDraft(null)
     }}>{pending ? 'Saving…' : 'Save event'}</button>}
   </fieldset>
 }
