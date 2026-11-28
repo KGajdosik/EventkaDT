@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { languageLabels, seedEvent, ui, uploadedFloorPlanType } from './data'
+import { attendanceModeOf, attendanceModes, languageLabels, meetingUrl, seedEvent, ui, uploadedFloorPlanType } from './data'
 import type { EventData, Lang, Localized, Room } from './data'
 
 const blankText: Localized = { en: '', sk: '', de: '' }
@@ -47,6 +47,9 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
   const [readingFloorPlan, setReadingFloorPlan] = useState(false)
   const [floorPlanError, setFloorPlanError] = useState<{ roomId: string; message: string } | null>(null)
   const event = draft ?? storedEvent
+  const mode = attendanceModeOf(event)
+  const invalidJoinUrl = (value?: string) => Boolean(value?.trim() && !meetingUrl(value))
+  const hasInvalidJoinUrl = mode !== 'onsite' && event.sessions.some(session => invalidJoinUrl(session.joinUrl))
   const t = ui.en
   const update = (patch: Partial<EventData>) => {
     const next = { ...event, ...patch }
@@ -92,6 +95,10 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
       <div className="form-grid">
         <Field label={t.eventName}><input value={event.title} onChange={(e) => update({ title: e.target.value })} /></Field>
         <Field label={t.dateLabel}><input type="date" value={event.date} onChange={(e) => update({ date: e.target.value })} /></Field>
+        <Field label="Attendance format"><select value={mode} onChange={(e) => {
+          const next = attendanceModes.find(item => item === e.target.value)
+          if (next) update({ attendanceMode: next })
+        }}>{attendanceModes.map(item => <option key={item} value={item}>{t[item]}</option>)}</select></Field>
         <Field label="Attendees"><input type="number" min="0" value={event.attendees} onChange={(e) => update({ attendees: Math.max(0, Number(e.target.value)) })} /></Field>
         <Field label="International guests"><input type="number" min="0" value={event.internationalGuests} onChange={(e) => update({ internationalGuests: Math.max(0, Number(e.target.value)) })} /></Field>
         <Field label="Organisers"><input value={event.organizers} onChange={(e) => update({ organizers: e.target.value })} /></Field>
@@ -101,6 +108,7 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
       </div>
     </Card>
     <Card title={t.agendaSetup} action={<Action onClick={() => update({ sessions: [...event.sessions, { id: crypto.randomUUID(), title: { ...blankText, en: 'New session' }, description: blankText, start: '09:00', end: '10:00', roomId: '', speaker: '', type: 'main' }] })}>{t.addSession}</Action>}>
+      {mode !== 'onsite' && <p>Meeting links are visible to anyone who can view the event. Use links intended for attendees.</p>}
       {event.sessions.map((session) => {
         const change = (patch: Partial<typeof session>) => update({ sessions: event.sessions.map((item) => item.id === session.id ? { ...item, ...patch } : item) })
         return <div className="form-grid event-config-row" key={session.id}>
@@ -108,14 +116,18 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
           <Field label={`Session description (${languageLabels[language]})`}><textarea value={session.description[language]} onChange={(e) => change({ description: { ...session.description, [language]: e.target.value } })} /></Field>
           <Field label={t.starts}><input type="time" value={session.start} onChange={(e) => change({ start: e.target.value })} /></Field>
           <Field label={t.ends}><input type="time" value={session.end} onChange={(e) => change({ end: e.target.value })} /></Field>
-          <Field label={t.room}><select value={session.roomId} onChange={(e) => change({ roomId: e.target.value })}><option value="">{t.selectRoom}</option>{event.rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}</select></Field>
+          {mode !== 'online' && <Field label={t.room}><select value={session.roomId} onChange={(e) => change({ roomId: e.target.value })}><option value="">{t.selectRoom}</option>{event.rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}</select></Field>}
+          {mode !== 'onsite' && <div>
+            <Field label="Online meeting link (Teams or Zoom)"><input type="url" value={session.joinUrl ?? ''} aria-invalid={invalidJoinUrl(session.joinUrl)} aria-describedby={invalidJoinUrl(session.joinUrl) ? `join-error-${session.id}` : undefined} onChange={(e) => change({ joinUrl: e.target.value })} /></Field>
+            {invalidJoinUrl(session.joinUrl) && <p role="alert" id={`join-error-${session.id}`}>Enter a valid HTTPS meeting link without embedded credentials.</p>}
+          </div>}
           <Field label={t.speakerName}><input value={session.speaker} onChange={(e) => change({ speaker: e.target.value })} /></Field>
           <Field label="Session type"><select value={session.type} onChange={(e) => { const type = sessionTypes.find((item) => item === e.target.value); if (type) change({ type }) }}>{sessionTypes.map((type) => <option key={type}>{type}</option>)}</select></Field>
           <div><Action onClick={() => update({ sessions: event.sessions.filter((item) => item.id !== session.id) })}>Remove session</Action></div>
         </div>
       })}
     </Card>
-    <Card title={t.roomsSetup} action={<Action onClick={() => update({ rooms: [...event.rooms, { id: crypto.randomUUID(), name: 'New room', building: '', floor: '', equipment: '', mapUrl: '', floorPlanImageUrl: '' }] })}>{t.addRoom}</Action>}>
+    {mode !== 'online' && <Card title={t.roomsSetup} action={<Action onClick={() => update({ rooms: [...event.rooms, { id: crypto.randomUUID(), name: 'New room', building: '', floor: '', equipment: '', mapUrl: '', floorPlanImageUrl: '' }] })}>{t.addRoom}</Action>}>
       {event.rooms.map((room) => {
         const uploaded = uploadedFloorPlanType(room.floorPlanImageUrl)
         return <div className="form-grid event-config-row" key={room.id}>
@@ -140,7 +152,7 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
           <div><Action onClick={() => update({ rooms: event.rooms.filter((item) => item.id !== room.id), sessions: event.sessions.map((session) => session.roomId === room.id ? { ...session, roomId: '' } : session) })}>Remove room</Action></div>
         </div>
       })}
-    </Card>
+    </Card>}
     <Card title={t.contentSetup} action={<Action onClick={() => update({ materials: [...event.materials, { id: crypto.randomUUID(), title: 'New material', url: '', type: 'other' }] })}>{t.addMaterial}</Action>}>
       <div className="form-grid"><Field label={`${t.announcement} (${languageLabels[language]})`}><textarea value={event.announcement[language]} onChange={(e) => update({ announcement: { ...event.announcement, [language]: e.target.value }, announcementVersion: event.announcementVersion + 1 })} /></Field></div>
       {event.materials.map((material) => {
@@ -153,7 +165,7 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
         </div>
       })}
     </Card>
-    {shared && <button className="primary-button event-save" disabled={!draft} onClick={async () => {
+    {shared && <button className="primary-button event-save" disabled={!draft || hasInvalidJoinUrl} onClick={async () => {
       if (draft && await onChange(draft)) setDraft(null)
     }}>{pending ? 'Saving…' : 'Save event'}</button>}
   </fieldset>

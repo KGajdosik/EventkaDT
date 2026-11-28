@@ -26,6 +26,7 @@
 .event-language-option { display: inline-flex; gap: 4px; margin-right: 12px; }
 .attendee-back { margin-top: 18px; }
 .event-floor-plan { display: block; max-width: 100%; margin-top: 12px; }
+.session-join { display: inline-block; margin: 6px 0 10px 12px; color: #a00058; font-weight: 700; }
 .event-editor { border: 0; padding: 0; min-width: 0; }
 .event-save { position: sticky; bottom: 12px; justify-self: start; }
 .attendee-home .event-heading { padding-top: 20px; }

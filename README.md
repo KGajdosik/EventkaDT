@@ -21,6 +21,7 @@ The Agenda highlights the next sessions above the full timeline. Select a sessio
 - Create events from **Add new Event** by entering an event name and date.
 - Use **List of Events** to open and manage existing events.
 - Configure each event independently: event details and languages, agenda sessions and speakers, rooms and maps, materials, and attendee updates.
+- Choose **On-site only**, **Online only**, or **Online and on-site** in Event setup. For each agenda session, set a room, an HTTPS meeting link (such as Microsoft Teams or Zoom), or both, depending on the format. Attendees click **Join online** on the agenda. Use only meeting links intended for attendees: they are visible without signing in.
 - In **Rooms & maps**, link to a floor plan or upload a JPEG, PNG, WebP or PDF file up to 1 MB per room. Uploading replaces the floor-plan image URL, not the separate map link. In **Explore**, attendees can view uploaded images and the first page of uploaded PDFs inline, or download the full PDF.
 - In shared mode, select **Save event** to publish edits. Newly created events appear on the attendee list immediately. In local demo mode, edits save in the browser as you make them.
 
@@ -32,6 +33,8 @@ The Agenda highlights the next sessions above the full timeline. Select a sessio
 4. For GitHub Pages, add the same two values as **repository variables** under **Settings → Secrets and variables → Actions → Variables**. Then run the Pages workflow again so the build picks up the values.
 
 Attendees can read shared events without signing in; organiser-only equipment notes are omitted from public responses. Attendee pages refresh shared data every 30 seconds. Verify the setup by creating an event, saving edits, and opening the attendee list in a separate browser.
+
+On an existing Supabase project, apply [`20261128210000_event_attendance.sql`](./supabase/migrations/20261128210000_event_attendance.sql) before deploying the frontend with attendance formats. Existing events default to on-site.
 
 ## Included demo data
 

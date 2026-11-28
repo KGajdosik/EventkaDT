@@ -17,6 +17,7 @@ export type Session = {
   start: string
   end: string
   roomId: string
+  joinUrl?: string
   speaker: string
   description: Localized
   type: 'main' | 'breakout' | 'break' | 'lunch'
@@ -24,8 +25,12 @@ export type Session = {
 
 export type Material = { id: string; title: string; url: string; type: 'slides' | 'photo' | 'guide' | 'other' }
 
+export const attendanceModes = ['onsite', 'online', 'hybrid'] as const
+export type AttendanceMode = typeof attendanceModes[number]
+
 export type EventData = {
   title: string
+  attendanceMode?: AttendanceMode
   date: string
   attendees: number
   internationalGuests: number
@@ -37,6 +42,16 @@ export type EventData = {
   materials: Material[]
   announcement: Localized
   announcementVersion: number
+}
+
+export function attendanceModeOf(event: EventData): AttendanceMode {
+  return event.attendanceMode === 'online' || event.attendanceMode === 'hybrid' ? event.attendanceMode : 'onsite'
+}
+
+export function meetingUrl(value?: string) {
+  if (!value || !URL.canParse(value)) return undefined
+  const url = new URL(value)
+  return url.protocol === 'https:' && !url.username && !url.password ? url.href : undefined
 }
 
 export function uploadedFloorPlanType(value: string): 'image' | 'pdf' | undefined {
@@ -51,6 +66,9 @@ export const languageLabels: Record<Lang, string> = { sk: 'Slovenčina', en: 'En
 
 export const ui: Record<Lang, Record<string, string>> = {
   en: {
+    onsite: 'On-site only', online: 'Online only', hybrid: 'Online and on-site', joinOnline: 'Join online',
+    beforeOnlineText: 'Check the agenda and find the links to join your sessions online.',
+    liveOnlineText: 'See what is happening now and join your session online.',
     agenda: 'Agenda', explore: 'Explore', materials: 'Materials', organiser: 'Organiser',
     attendees: 'attendees', international: 'international guests', day: 'Wednesday, 12 May 2027',
     happening: 'Happening now', upNext: 'Coming up', allSessions: 'Full agenda',
@@ -85,6 +103,9 @@ export const ui: Record<Lang, Record<string, string>> = {
     storageNote: 'Demo changes are saved in this browser and sync across open tabs on this device.',
   },
   sk: {
+    onsite: 'Len osobne', online: 'Len online', hybrid: 'Online aj osobne', joinOnline: 'Pripojiť sa online',
+    beforeOnlineText: 'Pozrite si program a odkazy na pripojenie k online sekciám.',
+    liveOnlineText: 'Pozrite si aktuálny program a pripojte sa k sekcii online.',
     agenda: 'Program', explore: 'Miesta', materials: 'Materiály', organiser: 'Organizátor',
     attendees: 'účastníkov', international: 'zahraničných hostí', day: 'Streda, 12. mája 2027',
     happening: 'Práve prebieha', upNext: 'Nasleduje', allSessions: 'Celý program',
@@ -119,6 +140,9 @@ export const ui: Record<Lang, Record<string, string>> = {
     storageNote: 'Ukážkové zmeny sa ukladajú v tomto prehliadači a synchronizujú sa medzi otvorenými kartami v tomto zariadení.',
   },
   de: {
+    onsite: 'Nur vor Ort', online: 'Nur online', hybrid: 'Online und vor Ort', joinOnline: 'Online teilnehmen',
+    beforeOnlineText: 'Sehen Sie sich das Programm an und finden Sie die Links zur Online-Teilnahme.',
+    liveOnlineText: 'Sehen Sie, was gerade läuft, und nehmen Sie online teil.',
     agenda: 'Programm', explore: 'Orte', materials: 'Materialien', organiser: 'Organisation',
     attendees: 'Teilnehmende', international: 'internationale Gäste', day: 'Mittwoch, 12. Mai 2027',
     happening: 'Jetzt im Programm', upNext: 'Als Nächstes', allSessions: 'Gesamtes Programm',

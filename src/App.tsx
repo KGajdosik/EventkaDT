@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { languageLabels, seedEvent, STORAGE_KEY, ui, uploadedFloorPlanType } from './data'
+import { attendanceModeOf, languageLabels, seedEvent, STORAGE_KEY, ui, uploadedFloorPlanType } from './data'
 import type { EventData, Lang } from './data'
 import EventConfiguration from './EventConfiguration'
 import PdfFloorPlan from './PdfFloorPlan'
@@ -61,6 +61,8 @@ function App() {
   const editingEvent = records.find((record) => record.id === editingId)
   const active = (isAdmin ? editingEvent : attendeeEvent) ?? records[0]
   const event = active?.event ?? seedEvent
+  const mode = attendanceModeOf(event)
+  const activeSection = mode === 'online' && section === 'explore' ? 'agenda' : section
   const [preferredLanguage, setLang] = useState<Lang>('en')
   const languages = attendeeEvent?.event.languages ?? seedEvent.languages
   const lang = languages.includes(preferredLanguage) ? preferredLanguage : languages[0] ?? 'en'
@@ -235,23 +237,23 @@ function App() {
       </article>)}</div>
     </main> : !isAdmin ? <main className="page-wrap attendee-home">
       <button className="quiet-button attendee-back" onClick={() => setAttendeeId(null)}>← {listLabel}</button>
-      <div className="event-heading"><div><div className="eyebrow"><span className="eyebrow-line" />{t.eventInfo}</div><h1>{event.title}<span className="heading-period">.</span></h1><div className="event-meta"><span>{formatDate(event.date)}</span><i /><span>{event.attendees} {t.attendees}</span><i /><span>{event.internationalGuests} {t.international}</span></div></div>
+      <div className="event-heading"><div><div className="eyebrow"><span className="eyebrow-line" />{t.eventInfo}</div><h1>{event.title}<span className="heading-period">.</span></h1><div className="event-meta"><span>{formatDate(event.date)}</span><i /><span>{event.attendees} {t.attendees}</span><i /><span>{event.internationalGuests} {t.international}</span>{mode !== 'onsite' && <><i /><span>{t[mode]}</span></>}</div></div>
         <div className="phase-switch" aria-label={t.preview}><span className="phase-caption">{t.preview}</span>{(['before', 'live', 'after'] as Phase[]).map((value) => <button key={value} className={phase === value ? 'selected' : ''} onClick={() => setPhase(value)}>{t[value]}</button>)}</div>
       </div>
       <section className={`hero hero-${phase}`}>
         <div className="hero-copy">
           <span className="hero-kicker">{formatDate(event.date).toUpperCase()} · {t[phase]}</span>
           <h2>{phase === 'live' ? t.liveTitle.replace('{event}', () => event.title) : phase === 'after' ? t.afterTitle : t.beforeTitle}</h2>
-          <p>{phase === 'live' ? t.liveText : phase === 'after' ? t.afterText : t.beforeText}</p>
+          <p>{phase === 'live' ? (mode === 'online' ? t.liveOnlineText : t.liveText) : phase === 'after' ? t.afterText : (mode === 'online' ? t.beforeOnlineText : t.beforeText)}</p>
           <button className="hero-cta" onClick={() => setSection(phase === 'after' ? 'materials' : 'agenda')}>{phase === 'after' ? t.materials : t.agenda}<span aria-hidden="true">→</span></button>
         </div>
         <div className="hero-art" aria-hidden="true"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="art-core"><span>{eventInitials(event.title)}</span></div><div className="art-spark spark-one"/><div className="art-spark spark-two"/><div className="art-line line-one"/><div className="art-line line-two"/><span className="art-word">BEYOND<br/>THE AGENDA</span></div>
         <div className="hero-bottom"><span>{event.title}</span><span>{event.date.slice(0, 4)}</span></div>
       </section>
       {(event.announcement[lang] || event.announcement.en) && <div className="admin-notice"><b>{t.updated}</b><span>{event.announcement[lang] || event.announcement.en}</span></div>}
-      <nav className="section-tabs" aria-label={t.eventInfo}>{(['agenda', 'explore', 'materials'] as const).map((item, index) => <button key={item} className={section === item ? 'active' : ''} aria-pressed={section === item} onClick={() => setSection(item)}><span className="icon" aria-hidden="true">{['▦', '⌖', '▤'][index]}</span>{t[item]}</button>)}</nav>
-      {section === 'agenda' && attendeeEvent && <AgendaView key={attendeeEvent.id} event={attendeeEvent.event} lang={lang} phase={phase} onExplore={() => setSection('explore')} />}
-      {section === 'explore' && <section className="event-record-list"><h2>{t.location}</h2>{event.rooms.length ? event.rooms.map((room) => {
+      <nav className="section-tabs" aria-label={t.eventInfo}>{(['agenda', 'explore', 'materials'] as const).map((item, index) => item === 'explore' && mode === 'online' ? null : <button key={item} className={activeSection === item ? 'active' : ''} aria-pressed={activeSection === item} onClick={() => setSection(item)}><span className="icon" aria-hidden="true">{['▦', '⌖', '▤'][index]}</span>{t[item]}</button>)}</nav>
+      {activeSection === 'agenda' && attendeeEvent && <AgendaView key={attendeeEvent.id} event={attendeeEvent.event} lang={lang} phase={phase} onExplore={() => setSection('explore')} />}
+      {activeSection === 'explore' && <section className="event-record-list"><h2>{t.location}</h2>{event.rooms.length ? event.rooms.map((room) => {
         const uploaded = uploadedFloorPlanType(room.floorPlanImageUrl)
         const image = uploaded === 'image' ? room.floorPlanImageUrl : webUrl(room.floorPlanImageUrl)
         return <article className="side-card" key={room.id}>
@@ -265,7 +267,7 @@ function App() {
             : image && <img className="event-floor-plan" src={image} alt={`${room.name} — ${t.location}`} />}
         </article>
       }) : <p>{t.mapMissing}</p>}</section>}
-      {section === 'materials' && <section className="event-record-list"><h2>{t.materials}</h2>{event.materials.length ? event.materials.map((material) => <article className="side-card" key={material.id}>{webUrl(material.url) ? <a href={webUrl(material.url)}>{material.title}</a> : <span>{material.title}</span>}</article>) : <p>{t.noMaterials}</p>}</section>}
+      {activeSection === 'materials' && <section className="event-record-list"><h2>{t.materials}</h2>{event.materials.length ? event.materials.map((material) => <article className="side-card" key={material.id}>{webUrl(material.url) ? <a href={webUrl(material.url)}>{material.title}</a> : <span>{material.title}</span>}</article>) : <p>{t.noMaterials}</p>}</section>}
       <footer className="footer"><span>eventka<span>DT</span> · {event.title}</span><span>{sharedEvents ? 'Events are shared across devices.' : t.storageNote}</span></footer>
     </main> : <main className="admin-layout organiser-layout">
       <aside className="admin-sidebar"><div className="admin-badge"><span className="admin-badge-icon">⚙</span><span><b>Organiser</b><small>EVENTKADT · {sharedEvents ? 'SHARED WORKSPACE' : 'LOCAL WORKSPACE'}</small></span></div><nav>

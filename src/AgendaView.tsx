@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ui } from './data'
+import { attendanceModeOf, meetingUrl, ui } from './data'
 import type { EventData, Lang, Room, Session } from './data'
 
 export type Phase = 'before' | 'live' | 'after'
@@ -8,9 +8,10 @@ export function eventInitials(title: string) {
   return title.trim().split(/\s+/).slice(0, 2).map((word) => word.charAt(0)).join('').toUpperCase() || 'E'
 }
 
-function SessionCard({ session, room, lang, expanded, onClick, compact = false }: {
+function SessionCard({ session, room, mode, lang, expanded, onClick, compact = false }: {
   session: Session
   room?: Room
+  mode: ReturnType<typeof attendanceModeOf>
   lang: Lang
   expanded: boolean
   onClick: () => void
@@ -18,9 +19,11 @@ function SessionCard({ session, room, lang, expanded, onClick, compact = false }
 }) {
   const t = ui[lang]
   const speaker = session.speaker.trim()
-  return <button className={`session-card ${compact ? 'compact' : ''} ${expanded ? 'expanded' : ''}`} aria-expanded={expanded} onClick={onClick}>
+  const title = session.title[lang] || session.title.en
+  const join = mode !== 'onsite' ? meetingUrl(session.joinUrl) : undefined
+  const card = <button className={`session-card ${compact ? 'compact' : ''} ${expanded ? 'expanded' : ''}`} aria-expanded={expanded} onClick={onClick}>
     <span className={`session-type type-${session.type}`}>{session.type === 'main' ? 'MAIN STAGE' : session.type.toUpperCase()}</span>
-    <span className="session-main"><b>{session.title[lang] || session.title.en}</b><small><span className="icon" aria-hidden="true">⌖</span>{room?.name || t.room}</small>
+    <span className="session-main"><b>{title}</b>{mode !== 'online' && <small><span className="icon" aria-hidden="true">⌖</span>{room?.name || t.room}</small>}
       {expanded && <span className="session-extra">
         {speaker && <span><b>{t.speaker}:</b> {speaker}</span>}
         <span>{session.description[lang] || session.description.en}</span>
@@ -28,6 +31,7 @@ function SessionCard({ session, room, lang, expanded, onClick, compact = false }
     </span>
     <span className="session-time">{session.start}<small>— {session.end}</small></span><span className="session-chevron" aria-hidden="true">{expanded ? '−' : '+'}</span>
   </button>
+  return join ? <div>{card}<a className="session-join" href={join} target="_blank" rel="noopener noreferrer" aria-label={`${t.joinOnline}: ${title}`}>{t.joinOnline} <span aria-hidden="true">↗</span></a></div> : card
 }
 
 function MiniMap({ rooms }: { rooms: Room[] }) {
@@ -53,6 +57,7 @@ export default function AgendaView({ event, lang, phase, onExplore }: {
 }) {
   const [selected, setSelected] = useState<string | null>(null)
   const t = ui[lang]
+  const mode = attendanceModeOf(event)
   const rooms = new Map(event.rooms.map((room) => [room.id, room]))
   const sessions = [...event.sessions].sort((a, b) => a.start.localeCompare(b.start))
   const liveTime = '11:30'
@@ -61,7 +66,7 @@ export default function AgendaView({ event, lang, phase, onExplore }: {
   const heading = happening.length ? t.happening : phase === 'after' ? t.afterEvent : t.upNext
   const date = event.date ? new Date(`${event.date}T12:00:00Z`) : null
   const dateLabel = date && new Intl.DateTimeFormat(lang === 'sk' ? 'sk-SK' : lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(date).toLocaleUpperCase(lang)
-  const card = (session: Session, compact = false) => <SessionCard key={session.id} session={session} room={rooms.get(session.roomId)} lang={lang}
+  const card = (session: Session, compact = false) => <SessionCard key={session.id} session={session} room={rooms.get(session.roomId)} mode={mode} lang={lang}
     compact={compact} expanded={selected === session.id} onClick={() => setSelected(selected === session.id ? null : session.id)} />
   const locationLabel = { en: 'locations', sk: 'miestnosti', de: 'Räume' }[lang]
   const organiser = event.organizers.split(' · ')[0]
@@ -88,7 +93,7 @@ export default function AgendaView({ event, lang, phase, onExplore }: {
     </section>
     <aside className="side-column">
       <div className="side-card event-description"><div className="card-icon violet">✳</div><div className="eyebrow">{t.eventInfo}</div><p>{event.description[lang] || event.description.en}</p><div className="side-stat-row"><span><b>{event.attendees}</b>{t.attendees}</span><span><b>{event.internationalGuests}</b>{t.international}</span></div></div>
-      <div className="side-card location-card"><div className="side-card-heading"><div><div className="eyebrow">{t.location}</div><h3>{event.rooms.length} {locationLabel}</h3></div><button className="round-arrow" aria-label={t.explore} onClick={onExplore}>↗</button></div>{event.rooms.length > 0 && <MiniMap rooms={event.rooms} />}<p className="map-caption">{event.rooms.length ? t.mapCaption : t.mapMissing}</p></div>
+      {mode !== 'online' && <div className="side-card location-card"><div className="side-card-heading"><div><div className="eyebrow">{t.location}</div><h3>{event.rooms.length} {locationLabel}</h3></div><button className="round-arrow" aria-label={t.explore} onClick={onExplore}>↗</button></div>{event.rooms.length > 0 && <MiniMap rooms={event.rooms} />}<p className="map-caption">{event.rooms.length ? t.mapCaption : t.mapMissing}</p></div>}
       {organiser && <div className="side-card organiser-card"><div className="organiser-label"><span className="mini-avatar">{eventInitials(event.title)}</span><span><b>{organiser}</b><small>{event.title} · {t.organiser}</small></span></div><span className="contact-link">{t.eventTeam} <span aria-hidden="true">↗</span></span></div>}
     </aside>
   </div>
