@@ -19,7 +19,7 @@ The Agenda highlights the next sessions above the full timeline. Select a sessio
 ## Organiser workspace
 
 - Create events from **Add new Event** by entering an event name and date.
-- Use **List of Events** to open and manage existing events.
+- Use **List of Events** to open and manage existing events. **Upcoming events** includes today and sorts by the next scheduled date, earliest first. An event moves to **Past events** once all its dates have passed; past events are sorted by their last scheduled date, earliest first.
 - Configure each event independently: event details and languages, agenda sessions and speakers, rooms and maps, materials, and attendee updates.
 - Choose **On-site only**, **Online only**, or **Online and on-site** in Event setup. For each agenda session, set a room, an HTTPS meeting link (such as Microsoft Teams or Zoom), or both, depending on the format. Attendees click **Join online** on the agenda. Use only meeting links intended for attendees: they are visible without signing in.
 - Under **Event dates**, add each offering of the event. Give dates optional labels (such as “English session”) and set a capacity or leave it blank for unlimited seats. Dates share the same agenda. A date with active bookings cannot be removed or moved.

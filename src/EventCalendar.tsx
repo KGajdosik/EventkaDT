@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
-import { datesOf, ui } from './data'
+import { datesOf, todayKey, ui, validCalendarDate } from './data'
 import type { Lang } from './data'
 import type { EventRecord } from './eventBackend'
 import './calendar.css'
@@ -8,17 +8,6 @@ import './calendar.css'
 const locales = { en: 'en-GB', sk: 'sk-SK', de: 'de-DE' }
 const eventHues = [327, 261, 192, 154, 28, 355, 222, 75]
 const dateKey = (date: Date) => date.toISOString().slice(0, 10)
-
-function todayKey() {
-  const now = new Date()
-  return dateKey(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())))
-}
-
-function validDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
-  const date = new Date(`${value}T00:00:00Z`)
-  return Number.isFinite(date.getTime()) && dateKey(date) === value
-}
 
 export default function EventCalendar({ records, lang, month, onMonth, onOpen }: {
   records: EventRecord[]
@@ -33,7 +22,7 @@ export default function EventCalendar({ records, lang, month, onMonth, onOpen }:
   const byDate = new Map<string, EventRecord[]>()
   const undated: EventRecord[] = []
   for (const record of records) {
-    const dates = [...new Set(datesOf(record.event).map(item => item.date).filter(validDate))]
+    const dates = [...new Set(datesOf(record.event).map(item => item.date).filter(validCalendarDate))]
     if (!dates.length) undated.push(record)
     for (const date of dates) {
       const entries = byDate.get(date) ?? []

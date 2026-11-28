@@ -64,6 +64,17 @@ export function datesOf(event: EventData): EventDate[] {
   return event.eventDates ?? [{ date: event.date, label: '', capacity: null }]
 }
 
+export function todayKey() {
+  const now = new Date()
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10)
+}
+
+export function validCalendarDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const date = new Date(`${value}T00:00:00Z`)
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
+
 export function validEventDates(dates: EventDate[]) {
   return dates.length > 0 && dates.length <= registrationLimits.dates &&
     new Set(dates.map(item => item.date)).size === dates.length &&

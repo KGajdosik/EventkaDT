@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { attendanceModeOf, datesOf, formatEventDate, languageLabels, seedEvent, STORAGE_KEY, ui, uploadedFloorPlanType } from './data'
+import { attendanceModeOf, datesOf, formatEventDate, languageLabels, seedEvent, STORAGE_KEY, todayKey, ui, uploadedFloorPlanType, validCalendarDate } from './data'
 import type { EventData, Lang } from './data'
 import EventConfiguration from './EventConfiguration'
 import EventCalendar from './EventCalendar'
@@ -39,6 +39,26 @@ function loadRecords(): EventRecord[] {
 
 function eventDateLabel(event: EventData, lang: Lang = 'en') {
   return datesOf(event).filter(item => item.date).map(item => formatEventDate(item.date, lang)).join(' · ') || formatEventDate('', lang)
+}
+
+function organiserEventGroups(records: EventRecord[]) {
+  const today = todayKey()
+  const upcoming: { record: EventRecord; sortDate: string }[] = []
+  const past: typeof upcoming = []
+  const undated: typeof upcoming = []
+  for (const record of records) {
+    const dates = datesOf(record.event).map(item => item.date).filter(validCalendarDate).sort()
+    const next = dates.find(date => date >= today)
+    const last = dates[dates.length - 1]
+    if (next) upcoming.push({ record, sortDate: next })
+    else if (last) past.push({ record, sortDate: last })
+    else undated.push({ record, sortDate: '' })
+  }
+  const byDate = (a: typeof upcoming[number], b: typeof upcoming[number]) => a.sortDate.localeCompare(b.sortDate)
+  return [
+    { title: 'Upcoming events', entries: upcoming.sort(byDate).concat(undated), empty: 'No upcoming events.' },
+    { title: 'Past events', entries: past.sort(byDate), empty: 'No past events.' },
+  ]
 }
 
 function webUrl(value: string) {
@@ -322,7 +342,10 @@ function App() {
       <section className="admin-main"><div className="admin-head"><div><div className="eyebrow"><span className="eyebrow-line" />ORGANISER WORKSPACE</div><h2>{view === 'list' ? 'List of Events' : view === 'create' ? 'Add new Event' : 'Event setup'}</h2><p>{sharedEvents ? 'Manage events shared with attendees.' : 'Manage your event information in this browser.'}</p></div><span className="draft-badge"><span/>{sharedEvents ? 'SHARED DEMO' : 'LOCAL DEMO'}</span></div>
         <div className="admin-notice"><span>i</span><span>{sharedEvents ? 'Events are stored in the shared backend. Anyone with the demo code can manage all events. Do not enter sensitive information.' : `Events are stored in this browser only. Demo access code: ${localDemoCode}. This code is not production security.`}</span></div>
         {view === 'list' && <section className="event-list-view"><div className="event-list-heading"><div><h3>Your events</h3><p>{records.length} {records.length === 1 ? 'event' : 'events'} in this workspace</p></div><button className="primary-button" disabled={pending} onClick={() => setView('create')}>＋ Add new Event</button></div>
-          <div className="event-record-list">{records.map((record) => <article className={`event-record ${record.id === editingId ? 'current' : ''}`} key={record.id}><button className="event-record-main" disabled={pending} onClick={() => { setEditingId(record.id); setView('edit') }}><span className="event-record-icon">✳</span><span className="event-record-copy"><b>{record.event.title || 'Untitled event'}</b><small>{eventDateLabel(record.event)} · {record.event.sessions.length} sessions · {record.event.rooms.length} rooms</small></span><span className="event-record-open">Open →</span></button><button className="small-remove" disabled={pending} aria-label={`Delete ${record.event.title}`} onClick={() => removeEvent(record.id)}>×</button></article>)}</div>
+          {organiserEventGroups(records).map(({ title, entries, empty }) => <section className="organiser-event-group" key={title}>
+            <h4>{title}</h4>
+            {entries.length ? <div className="event-record-list">{entries.map(({ record, sortDate }) => <article className={`event-record ${record.id === editingId ? 'current' : ''}`} key={record.id}><button className="event-record-main" disabled={pending} onClick={() => { setEditingId(record.id); setView('edit') }}><span className="event-record-icon">✳</span><span className="event-record-copy"><b>{record.event.title || 'Untitled event'}</b><small>{formatEventDate(sortDate)} · {record.event.sessions.length} sessions · {record.event.rooms.length} rooms</small></span><span className="event-record-open">Open →</span></button><button className="small-remove" disabled={pending} aria-label={`Delete ${record.event.title}`} onClick={() => removeEvent(record.id)}>×</button></article>)}</div> : <p>{empty}</p>}
+          </section>)}
         </section>}
         {view === 'create' && <form className="form-card create-event-form" onSubmit={createEvent}><div className="form-card-heading"><div><h3>Event details</h3><p>Start with a name and date. You can add the programme, rooms and attendee information after creating the event.</p></div></div><div className="form-grid"><label className="field wide"><span>Event name</span><input name="title" required maxLength={200} disabled={pending} autoFocus placeholder="e.g. TECH FORWARD" /></label><label className="field"><span>Event date</span><input name="date" type="date" required disabled={pending} /></label></div><div className="create-actions"><button type="button" className="quiet-button" disabled={pending} onClick={() => setView('list')}>Cancel</button><button className="primary-button" disabled={pending}>Create event <span>→</span></button></div></form>}
         {view === 'edit' && (editingEvent

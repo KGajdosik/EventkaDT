@@ -5,6 +5,9 @@
 .event-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
 .event-list-heading h3 { margin: 0 0 5px; font-size: 22px; }
 .event-list-heading p, .event-record-copy small { color: #77788a; }
+.organiser-event-group { margin-top: 24px; }
+.organiser-event-group h4 { margin: 0 0 12px; }
+.organiser-event-group p { color: #77788a; }
 .event-record-list { display: grid; gap: 12px; }
 .event-record { display: flex; align-items: center; background: #fff; border: 1px solid #e8e7ed; border-radius: 14px; padding: 8px 14px; box-shadow: 0 5px 20px #20203a08; }
 .event-record.current { border-color: #9c83eb; }
