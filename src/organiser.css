@@ -1,0 +1,35 @@
+.organiser-layout { min-height: calc(100vh - 84px); }
+.organiser-layout .admin-sidebar nav button { width: 100%; }
+.organiser-layout .admin-main { min-width: 0; }
+.event-list-view { margin: 24px 0 90px; }
+.event-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+.event-list-heading h3 { margin: 0 0 5px; font-size: 22px; }
+.event-list-heading p, .event-record-copy small { color: #77788a; }
+.event-record-list { display: grid; gap: 12px; }
+.event-record { display: flex; align-items: center; background: #fff; border: 1px solid #e8e7ed; border-radius: 14px; padding: 8px 14px; box-shadow: 0 5px 20px #20203a08; }
+.event-record.current { border-color: #9c83eb; }
+.event-record-main { display: flex; align-items: center; gap: 15px; flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 12px 4px; cursor: pointer; color: inherit; }
+.event-record-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 12px; background: #f0edff; color: #7658ce; font-size: 21px; }
+.event-record-copy { display: grid; gap: 5px; min-width: 0; }
+.event-record-copy b { font-size: 16px; overflow-wrap: anywhere; }
+.event-record-copy small { font-size: 12px; }
+.event-record-open { margin-left: auto; padding: 0 14px; color: #7658ce; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.small-remove { border: 0; background: transparent; color: #89899a; cursor: pointer; font-size: 22px; padding: 6px 9px; }
+.small-remove:hover { color: #b63c50; }
+.create-event-form { margin-top: 24px; }
+.create-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+.create-actions button, .event-list-heading button { min-height: 44px; }
+.secondary-button { border: 1px solid #e4e1eb; border-radius: 9px; background: #fff; padding: 10px 14px; color: #4b4960; cursor: pointer; font-weight: 650; }
+.admin-edit-view { display: grid; gap: 18px; margin: 22px 0 90px; }
+.admin-edit-view .form-card-heading { align-items: center; }
+.event-session-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) 36px; align-items: center; gap: 12px; border-top: 1px solid #efedf3; padding: 12px 0; }
+.event-session-row input { min-width: 0; border: 1px solid #e3e1e9; border-radius: 8px; padding: 10px; font: inherit; }
+.attendee-home .event-heading { padding-top: 20px; }
+@media (max-width: 760px) {
+  .event-list-heading { align-items: flex-start; flex-direction: column; }
+  .event-record { padding: 6px 8px; }
+  .event-record-open { padding: 0 4px; font-size: 0; }
+  .event-record-open::after { content: '→'; font-size: 16px; }
+  .event-session-row { grid-template-columns: 66px minmax(0, 1fr) 30px; gap: 6px; }
+  .create-actions { flex-wrap: wrap; }
+}
