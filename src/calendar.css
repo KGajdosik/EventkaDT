@@ -1,0 +1,74 @@
+.event-calendar {
+  margin: 20px 0 90px;
+  background: #fff;
+  border: 1px solid #e8e7ed;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px 20px;
+}
+.calendar-header h2 { margin: 0; }
+.calendar-controls { display: flex; gap: 6px; }
+.calendar-controls button { min-width: 44px; min-height: 44px; }
+.calendar-controls button:disabled { opacity: .45; cursor: default; }
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  border-block: 1px solid #e8e7ed;
+  background: #e8e7ed;
+}
+.calendar-weekday {
+  padding: 8px;
+  text-align: center;
+  font-size: .85rem;
+  font-weight: 700;
+  color: #56546b;
+  background: #f8f7fb;
+}
+.calendar-cell { min-height: 100px; padding: 6px; background: #fff; }
+.calendar-padding { background: #f8f7fb; }
+.calendar-cell time {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: .8rem;
+  font-weight: 700;
+}
+.calendar-cell time[aria-current="date"] { border-radius: 50%; background: #7336a8; color: #fff; }
+.calendar-event {
+  display: block;
+  width: 100%;
+  margin: 4px 0;
+  padding: 5px 7px;
+  border: 0;
+  border-inline-start: 4px solid hsl(var(--event-hue) 65% 42%);
+  border-radius: 5px;
+  background: hsl(var(--event-hue) 72% 93%);
+  color: hsl(var(--event-hue) 48% 24%);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 700;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.calendar-event:hover { background: hsl(var(--event-hue) 72% 86%); }
+.calendar-event:focus-visible { outline: 2px solid #202238; outline-offset: 1px; }
+.calendar-agenda { display: none; }
+.calendar-note, .calendar-undated { margin: 16px 20px; }
+.calendar-undated .calendar-event { width: auto; }
+@media (max-width: 600px) {
+  .calendar-grid { display: none; }
+  .calendar-agenda { display: grid; }
+  .calendar-agenda-day { border-top: 1px solid #e8e7ed; padding: 12px 20px; }
+  .calendar-agenda-day h3 { margin: 0 0 8px; font-size: .9rem; }
+  .calendar-agenda .calendar-event { min-height: 44px; font-size: .9rem; }
+}

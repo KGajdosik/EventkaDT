@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { attendanceModeOf, datesOf, formatEventDate, languageLabels, seedEvent, STORAGE_KEY, ui, uploadedFloorPlanType } from './data'
 import type { EventData, Lang } from './data'
 import EventConfiguration from './EventConfiguration'
+import EventCalendar from './EventCalendar'
 import EventRegistration, { EventRegistrations } from './EventRegistration'
 import PdfFloorPlan from './PdfFloorPlan'
 import AgendaView, { eventInitials } from './AgendaView'
@@ -55,6 +56,7 @@ function App() {
   const [loading, setLoading] = useState(sharedEvents)
   const refreshId = useRef(0)
   const [attendeeId, setAttendeeId] = useState<string | null>(null)
+  const [calendarMonth, setCalendarMonth] = useState<string | null>(null)
   const [registrationOpen, setRegistrationOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [section, setSection] = useState<'agenda' | 'explore' | 'materials'>('agenda')
@@ -242,10 +244,7 @@ function App() {
       <div className="event-heading"><h1>{listLabel}<span className="heading-period">.</span></h1></div>
       {loading && <p role="status">Loading events…</p>}
       {loadError && <p role="alert">{loadError} <button className="quiet-button" onClick={() => void refreshEvents()}>Retry</button></p>}
-      {!loading && !loadError && records.length === 0 && <p>No events yet.</p>}
-      <div className="event-list-view event-record-list">{records.map((record) => <article className="event-record" key={record.id}>
-        <button className="event-record-main" onClick={() => openEvent(record.id)}><span className="event-record-icon" aria-hidden="true">✳</span><span className="event-record-copy"><b>{record.event.title || 'Untitled event'}</b><small>{eventDateLabel(record.event, lang)}</small></span><span className="event-record-open" aria-hidden="true">→</span></button>
-      </article>)}</div>
+      {(records.length > 0 || (!loading && !loadError)) && <EventCalendar records={records} lang={lang} month={calendarMonth} onMonth={setCalendarMonth} onOpen={openEvent} />}
     </main> : !isAdmin ? <main className="page-wrap attendee-home">
       {registrationOpen && attendeeEvent ? <EventRegistration key={attendeeEvent.id} eventId={attendeeEvent.id} event={event} lang={lang} onBack={() => setRegistrationOpen(false)} /> : <>
       <button className="quiet-button attendee-back" onClick={() => setAttendeeId(null)}>← {listLabel}</button>
