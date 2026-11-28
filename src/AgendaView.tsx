@@ -17,10 +17,14 @@ function SessionCard({ session, room, lang, expanded, onClick, compact = false }
   compact?: boolean
 }) {
   const t = ui[lang]
+  const speaker = session.speaker.trim()
   return <button className={`session-card ${compact ? 'compact' : ''} ${expanded ? 'expanded' : ''}`} aria-expanded={expanded} onClick={onClick}>
     <span className={`session-type type-${session.type}`}>{session.type === 'main' ? 'MAIN STAGE' : session.type.toUpperCase()}</span>
     <span className="session-main"><b>{session.title[lang] || session.title.en}</b><small><span className="icon" aria-hidden="true">⌖</span>{room?.name || t.room}</small>
-      {expanded && <span className="session-extra"><span><b>{t.speaker}:</b> {session.speaker || t.noSpeaker}</span><span>{session.description[lang] || session.description.en}</span></span>}
+      {expanded && <span className="session-extra">
+        {speaker && <span><b>{t.speaker}:</b> {speaker}</span>}
+        <span>{session.description[lang] || session.description.en}</span>
+      </span>}
     </span>
     <span className="session-time">{session.start}<small>— {session.end}</small></span><span className="session-chevron" aria-hidden="true">{expanded ? '−' : '+'}</span>
   </button>

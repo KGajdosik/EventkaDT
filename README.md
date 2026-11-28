@@ -12,7 +12,7 @@ npm run dev
 Open the local URL printed by Vite. The organiser demo access code is `EventkaDT` (case-sensitive).
 
 Attendees start on the event list. Select an event to see its agenda, location guide, materials and updates.
-The Agenda highlights the next sessions above the full timeline. Select a session card to see the speaker and description.
+The Agenda highlights the next sessions above the full timeline. Select a session card to see its description and, if provided, its speaker.
 
 ## Organiser workspace
 
