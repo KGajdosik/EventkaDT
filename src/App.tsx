@@ -213,7 +213,6 @@ function App() {
           {page === 'materials' && <MaterialsView event={event} t={t} phase={phase} />}
           <footer className="footer"><span>eventka<span>DT</span> · {event.title}</span><span>{t.storageNote}</span></footer>
         </> : <AdminView event={draft} lang={lang} t={t} tab={adminTab} setTab={setAdminTab} selectedLanguage={selectedLanguage} setSelectedLanguage={setSelectedLanguage} updateDraft={updateDraft} updateSession={updateSession} updateSessionText={updateSessionText} updateRoom={updateRoom} changeDescription={changeDescription} addSession={addSession} addRoom={addRoom} addMaterial={addMaterial} updateMaterial={updateMaterial} removeMaterial={removeMaterial} setNotice={setNotice} notice={notice} saveAnnouncement={saveAnnouncement} publish={() => publish(draft)} resetDemo={resetDemo} />}
-        </>}
       </div>
 
       {accessOpen && <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setAccessOpen(false) }}><form className="access-modal" onSubmit={enterAdmin}><div className="modal-icon"><Icon name="organiser" /></div><span className="eyebrow">EVENTKADT · DEMO</span><h2>{t.adminGate}</h2><p>{t.adminNotice}</p><label>{t.accessCode}<input autoFocus type="password" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} placeholder="TECHFORWARD" /></label><div className="modal-actions"><button type="button" className="quiet-button" onClick={() => setAccessOpen(false)}>{t.cancel}</button><button className="primary-button">{t.enter}<span>→</span></button></div></form></div>}
