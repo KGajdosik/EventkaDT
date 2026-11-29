@@ -31,6 +31,8 @@ In the attendee event details, choose **Share event** to display the QR code, do
 - The **Before event** banner shows **Register** when at least one valid registration field is configured, and **Register via Eventilo** when the optional **Eventilo registration URL** in general event settings contains a valid HTTPS link. Configure either or both; if neither is configured, neither button appears. Use a public Eventilo link intended for attendees.
 - Attendees who register through the built-in form choose a date. A full date offers a waitlist. Attendees save their private booking code to check their status or cancel. When a seat opens, the next booking on that date’s waitlist is promoted. The shared backend queues a promotion email, but no sender is configured and **no emails are sent**.
 - Use **View registrations** in Event setup to see submissions and booking statuses. Browser-only mode stores test bookings on the same device and does not queue emails. In shared mode, anyone with the organiser demo code can read submitted answers: **use test data only**. Booking does not change the manually configured attendee totals.
+- **After event → Feedback** is read-only. Recipients can post one public message through their private invitation link. Names and email addresses are not displayed with feedback; recipients should not include personal information in their comments.
+- In **Event setup → Feedback requests**, enter up to 50 recipient email addresses per send and choose **Send feedback requests**. Shared mode sends the same email text separately to each address with its own single-use link. The organiser supplies the list; it is not taken from registrations. Browser-only mode cannot send invitations.
 - Use **Download Excel** in **Registrations** to export the latest submissions for that event as an `.xlsx` file, including event dates, booking statuses, and all submitted answers. Private booking codes are not exported.
 - In **Rooms & maps**, link to a floor plan image or upload a JPEG, PNG, WebP or PDF file up to 1 MB per room. Uploading replaces the floor-plan image URL, not the separate map link. The **Location guide** shows thumbnails of configured images and first pages of uploaded PDFs. In **Explore**, attendees can see larger previews and download the full PDF.
 - In **Materials & updates**, add a material, choose its type, and upload a file, enter a link, or provide both. Accepted extensions are listed under the picker: slides include PowerPoint, Keynote, ODP and PDF; photos include JPEG, PNG, WebP and HEIC; guides include PDF, Word, ODT, RTF and text; and **Other** also accepts common spreadsheets, ZIP archives, audio and video. Files can be up to 10 MB each, with up to 20 MB of new uploads per shared save. Pick a new file to replace it, or remove just the file to keep the link. Shared files become publicly downloadable in **Materials** after **Save event**; local files stay in the current browser.
@@ -52,6 +54,15 @@ Apply the [material uploads migration](./supabase/migrations/20261128220000_mate
 Apply the [Eventilo migration](./supabase/migrations/20261128221000_eventilo_registration.sql) before deploying the Eventilo registration option so attendees can receive the saved link.
 
 Apply the [organiser contacts migration](./supabase/migrations/20261128222000_organiser_contacts.sql) before deploying the event team contact feature. Existing organiser names are kept and start without email addresses.
+
+Before deploying event feedback, apply the [event feedback migration](./supabase/migrations/20261129022500_event_feedback.sql). Configure a verified sender domain in Resend and disable link tracking for it so private invitation links are not rewritten. Set these Supabase Edge Function secrets (do not put them in the frontend or commit them):
+
+- `RESEND_API_KEY`: a sending API key for the verified domain.
+- `FEEDBACK_EMAIL_FROM`: the verified sender address.
+- `FEEDBACK_APP_URL`: the public HTTPS app URL, including its base path (for example `https://kgajdosik.github.io/EventkaDT/`).
+- `FEEDBACK_TOKEN_SECRET`: a randomly generated, 64-character hexadecimal secret. Keep this value stable across deployments so a recipient gets the same link if invited again.
+
+Deploy with `supabase functions deploy send-feedback-invitations --no-verify-jwt`. The function checks the existing organiser code in the database before sending; treat the shared demo code accordingly and only invite people who expect to hear from you. The UI confirms provider acceptance, not delivery. No recipient addresses are stored by the feedback database.
 
 ## Included demo data
 

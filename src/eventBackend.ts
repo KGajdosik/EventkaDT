@@ -27,6 +27,7 @@ async function rpc(name: string, args: object): Promise<unknown> {
       if (name === 'eventkadt_register') throw new RegistrationFormChangedError()
       throw new Error('This event changed elsewhere. Reopen the organiser workspace before making more changes.')
     }
+    if (error.code === 'PT403' && name === 'eventkadt_submit_feedback') throw new FeedbackInvitationInvalidError()
     if (error.code === 'PT404' && name === 'eventkadt_manage_booking') throw new BookingNotFoundError()
     if (error.code === 'PT422' && (name === 'eventkadt_write' || name === 'eventkadt_write_with_materials')) throw new Error('A date with active bookings cannot be removed or changed. Cancel those bookings first.')
     if (error.code === 'PT404' && name === 'eventkadt_material_file') throw new Error('This file is no longer available.')
@@ -65,8 +66,11 @@ export async function readMaterialFile(eventId: string, fileId: string) {
 
 export class RegistrationFormChangedError extends Error {}
 export class BookingNotFoundError extends Error {}
+export class FeedbackInvitationInvalidError extends Error {}
 export type Booking = { date: string; status: BookingStatus }
 export type BookingAvailability = { date: string; confirmed: number }
+export type Feedback = { id: string; body: string }
+export const feedbackMaxLength = 2000
 type LocalRegistration = Registration & { code: string }
 
 const registrationsKey = (eventId: string) => `eventkadt-registrations-v1:${eventId}`
@@ -154,4 +158,31 @@ export async function listRegistrations(eventId: string, code: string): Promise<
   const data = await rpc('eventkadt_list_registrations', { event_id: eventId, demo_code: code })
   if (!Array.isArray(data)) throw new Error('The backend did not return a registration list.')
   return data as Registration[]
+}
+
+export async function listFeedback(eventId: string): Promise<Feedback[]> {
+  if (!sharedEvents) return []
+  const data = await rpc('eventkadt_list_feedback', { event_id: eventId })
+  if (!Array.isArray(data)) throw new Error('The backend did not return feedback.')
+  return data as Feedback[]
+}
+
+export async function submitInvitedFeedback(eventId: string, token: string, text: string) {
+  const body = text.trim()
+  if (!body || body.length > feedbackMaxLength) throw new Error('Invalid feedback length.')
+  const saved = await rpc('eventkadt_submit_feedback', { event_id: eventId, invitation_token: token, feedback_body: body })
+  if (saved !== true) throw new Error('The backend did not confirm the feedback was saved.')
+}
+
+export async function sendFeedbackInvitations(eventId: string, organiserCode: string, emails: string[]) {
+  if (!url || !key) throw new Error('Sending invitations requires the shared event backend.')
+  const response = await fetch(`${url}/functions/v1/send-feedback-invitations`, {
+    method: 'POST',
+    headers: { apikey: key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eventId, organiserCode, emails }),
+  })
+  const data: { accepted?: number; skipped?: number; error?: string } = await response.json()
+  if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : `Could not send invitations (HTTP ${response.status}).`)
+  if (typeof data.accepted !== 'number' || typeof data.skipped !== 'number') throw new Error('Could not confirm email acceptance.')
+  return { accepted: data.accepted, skipped: data.skipped }
 }

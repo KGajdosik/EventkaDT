@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react'
 import { attendanceModeOf, datesOf, floorPlanSource, httpsUrl, organiserEmail, organisersOf, speakerPhotoSource, ui } from './data'
 import type { EventData, Lang, Room, Session } from './data'
 import PdfFloorPlan from './PdfFloorPlan'
+import EventFeedback from './EventFeedback'
 
 export type Phase = 'before' | 'live' | 'after'
 
@@ -70,7 +71,8 @@ function FloorPlanThumbnail({ room, plan, lang }: {
   </figure>
 }
 
-export default function AgendaView({ event, lang, phase, onExplore }: {
+export default function AgendaView({ eventId, event, lang, phase, onExplore }: {
+  eventId: string
   event: EventData
   lang: Lang
   phase: Phase
@@ -119,12 +121,14 @@ export default function AgendaView({ event, lang, phase, onExplore }: {
       </div> : phase === 'after' ? <div className="empty-state"><div className="empty-icon">✓</div><h3>{t.afterTitle}</h3><p>{t.afterText}</p></div>
         : upcoming.length ? <div className="upcoming-list">{upcoming.map((session) => card(session))}</div>
           : <p>{sessions.length ? t.noUpcoming : t.noSessions}</p>}
-      <div className="section-title-row agenda-title"><div><div className="eyebrow"><span className="eyebrow-line" />{event.title}</div><h2>{t.allSessions}</h2></div><span className="session-count">{sessions.length} {t.sessionsLabel.toLocaleUpperCase(lang)}</span></div>
-      <div className="timeline">{sessions.map((session, index) => <div className="timeline-row" key={session.id}>
-        <div className="timeline-time"><b>{session.start}</b><span>{session.end}</span></div>
-        <div className={`timeline-marker marker-${session.type}`}>{index + 1 < sessions.length && <i/>}</div>
-        <div className="timeline-content">{card(session, true)}</div>
-      </div>)}</div>
+      {phase === 'after' ? <EventFeedback eventId={eventId} lang={lang} /> : <>
+        <div className="section-title-row agenda-title"><div><div className="eyebrow"><span className="eyebrow-line" />{event.title}</div><h2>{t.allSessions}</h2></div><span className="session-count">{sessions.length} {t.sessionsLabel.toLocaleUpperCase(lang)}</span></div>
+        <div className="timeline">{sessions.map((session, index) => <div className="timeline-row" key={session.id}>
+          <div className="timeline-time"><b>{session.start}</b><span>{session.end}</span></div>
+          <div className={`timeline-marker marker-${session.type}`}>{index + 1 < sessions.length && <i/>}</div>
+          <div className="timeline-content">{card(session, true)}</div>
+        </div>)}</div>
+      </>}
     </section>
     <aside className="side-column">
       <div className="side-card event-description"><div className="card-icon violet">✳</div><div className="eyebrow">{t.eventInfo}</div><p>{event.description[lang] || event.description.en}</p><div className="side-stat-row"><span><b>{event.attendees}</b>{t.attendees}</span><span><b>{event.internationalGuests}</b>{t.international}</span></div></div>

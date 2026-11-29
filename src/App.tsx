@@ -8,6 +8,7 @@ import EventShare from './EventShare'
 import MaterialDownload from './MaterialDownload'
 import { saveLocalMaterialFiles } from './materialFiles'
 import EventRegistration, { EventRegistrations } from './EventRegistration'
+import { FeedbackInvitation, FeedbackRequests } from './EventFeedback'
 import PdfFloorPlan from './PdfFloorPlan'
 import AgendaView, { eventInitials } from './AgendaView'
 import type { Phase } from './AgendaView'
@@ -26,6 +27,14 @@ function eventPageUrl(id: string | null) {
   const url = new URL(window.location.pathname, window.location.origin)
   if (id) url.searchParams.set('event', id)
   return url.href
+}
+
+function linkedPhase(): Phase {
+  return new URLSearchParams(window.location.search).get('view') === 'feedback' ? 'after' : 'before'
+}
+
+function readFeedbackToken() {
+  return new URLSearchParams(window.location.hash.slice(1)).get('feedback')
 }
 
 function copyEvent<T>(value: T): T {
@@ -83,6 +92,7 @@ function App() {
   const [loading, setLoading] = useState(sharedEvents)
   const refreshId = useRef(0)
   const [attendeeId, setAttendeeId] = useState(readEventId)
+  const [feedbackToken, setFeedbackToken] = useState(readFeedbackToken)
   const [calendarMonth, setCalendarMonth] = useState<string | null>(null)
   const [registrationOpen, setRegistrationOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -98,7 +108,7 @@ function App() {
   const [preferredLanguage, setLang] = useState<Lang>('en')
   const languages = attendeeEvent?.event.languages ?? seedEvent.languages
   const lang = languages.includes(preferredLanguage) ? preferredLanguage : languages[0] ?? 'en'
-  const [phase, setPhase] = useState<Phase>('before')
+  const [phase, setPhase] = useState<Phase>(linkedPhase)
   const [accessOpen, setAccessOpen] = useState(false)
   const [accessCode, setAccessCode] = useState('')
   const [view, setView] = useState<WorkspaceView>('list')
@@ -213,22 +223,40 @@ function App() {
     return saved
   }
 
-  function showEvent(id: string | null) {
+  function showEvent(id: string | null, nextPhase: Phase = 'before') {
     setAttendeeId(id)
     setRegistrationOpen(false)
-    setPhase('before')
+    setPhase(nextPhase)
     setSection('agenda')
   }
 
   function openEvent(id: string | null) {
-    if (readEventId() !== id) window.history.pushState(null, '', eventPageUrl(id))
+    if (readEventId() !== id || feedbackToken !== null) window.history.pushState(null, '', eventPageUrl(id))
+    setFeedbackToken(null)
     showEvent(id)
   }
 
+  function closeFeedbackInvitation() {
+    const url = new URL(window.location.href)
+    url.searchParams.set('view', 'feedback')
+    url.hash = ''
+    window.history.replaceState(null, '', url.href)
+    setFeedbackToken(null)
+    setPhase('after')
+    setSection('agenda')
+  }
+
   useEffect(() => {
-    const sync = () => showEvent(readEventId())
+    const sync = () => {
+      setFeedbackToken(readFeedbackToken())
+      showEvent(readEventId(), linkedPhase())
+    }
     window.addEventListener('popstate', sync)
-    return () => window.removeEventListener('popstate', sync)
+    window.addEventListener('hashchange', sync)
+    return () => {
+      window.removeEventListener('popstate', sync)
+      window.removeEventListener('hashchange', sync)
+    }
   }, [])
 
   async function enterAdmin(e: FormEvent<HTMLFormElement>) {
@@ -308,12 +336,18 @@ function App() {
       {attendeeId !== null && !loading && !loadError && <p role="status">{t.shareEventUnavailable}</p>}
       {(records.length > 0 || (!loading && !loadError)) && <EventCalendar records={records} lang={lang} month={calendarMonth} onMonth={setCalendarMonth} onOpen={openEvent} />}
     </main> : !isAdmin ? <main className="page-wrap attendee-home">
-      {registrationOpen && attendeeEvent ? <EventRegistration key={attendeeEvent.id} eventId={attendeeEvent.id} event={event} lang={lang} onBack={() => setRegistrationOpen(false)} /> : <>
+      {feedbackToken !== null && attendeeEvent ? <FeedbackInvitation key={`${attendeeEvent.id}:${feedbackToken}`} eventId={attendeeEvent.id}
+        title={event.title} token={feedbackToken} lang={lang} onBack={closeFeedbackInvitation}
+        onPosted={() => { closeFeedbackInvitation(); setToast(t.feedbackPosted) }} />
+        : registrationOpen && attendeeEvent ? <EventRegistration key={attendeeEvent.id} eventId={attendeeEvent.id} event={event} lang={lang} onBack={() => setRegistrationOpen(false)} /> : <>
       <button className="quiet-button attendee-back" onClick={() => openEvent(null)}>← {listLabel}</button>
       <div className="event-heading"><div><div className="eyebrow"><span className="eyebrow-line" />{t.eventInfo}</div><h1>{event.title}<span className="heading-period">.</span></h1><div className="event-meta"><span>{eventDateLabel(event, lang)}</span><i /><span>{event.attendees} {t.attendees}</span><i /><span>{event.internationalGuests} {t.international}</span>{mode !== 'onsite' && <><i /><span>{t[mode]}</span></>}</div></div>
         <div className="event-heading-actions">
           {attendeeEvent && <EventShare key={attendeeEvent.id} eventId={attendeeEvent.id} title={event.title} url={eventPageUrl(attendeeEvent.id)} lang={lang} shared={sharedEvents} />}
-          <div className="phase-switch" aria-label={t.preview}><span className="phase-caption">{t.preview}</span>{(['before', 'live', 'after'] as Phase[]).map((value) => <button key={value} className={phase === value ? 'selected' : ''} onClick={() => setPhase(value)}>{t[value]}</button>)}</div>
+          <div className="phase-switch" aria-label={t.preview}><span className="phase-caption">{t.preview}</span>{(['before', 'live', 'after'] as Phase[]).map((value) => <button key={value} className={phase === value ? 'selected' : ''} onClick={() => {
+            setPhase(value)
+            if (value === 'after') setSection('agenda')
+          }}>{t[value]}</button>)}</div>
         </div>
       </div>
       <section className={`hero hero-${phase}`}>
@@ -332,8 +366,8 @@ function App() {
         <div className="hero-bottom"><span>{event.title}</span><span>{event.date.slice(0, 4)}</span></div>
       </section>
       {(event.announcement[lang] || event.announcement.en) && <div className="admin-notice"><b>{t.updated}</b><span>{event.announcement[lang] || event.announcement.en}</span></div>}
-      <nav className="section-tabs" aria-label={t.eventInfo}>{(['agenda', 'explore', 'materials'] as const).map((item, index) => item === 'explore' && mode === 'online' ? null : <button key={item} className={activeSection === item ? 'active' : ''} aria-pressed={activeSection === item} onClick={() => setSection(item)}><span className="icon" aria-hidden="true">{['▦', '⌖', '▤'][index]}</span>{t[item]}</button>)}</nav>
-      {activeSection === 'agenda' && attendeeEvent && <AgendaView key={attendeeEvent.id} event={attendeeEvent.event} lang={lang} phase={phase} onExplore={() => setSection('explore')} />}
+      <nav className="section-tabs" aria-label={t.eventInfo}>{(['agenda', 'explore', 'materials'] as const).map((item, index) => item === 'explore' && mode === 'online' ? null : <button key={item} className={activeSection === item ? 'active' : ''} aria-pressed={activeSection === item} onClick={() => setSection(item)}><span className="icon" aria-hidden="true">{['▦', '⌖', '▤'][index]}</span>{item === 'agenda' && phase === 'after' ? t.feedback : t[item]}</button>)}</nav>
+      {activeSection === 'agenda' && attendeeEvent && <AgendaView key={attendeeEvent.id} eventId={attendeeEvent.id} event={attendeeEvent.event} lang={lang} phase={phase} onExplore={() => setSection('explore')} />}
       {activeSection === 'explore' && <section className="event-record-list"><h2>{t.location}</h2>{event.rooms.length ? event.rooms.map((room) => {
         const plan = floorPlanSource(room.floorPlanImageUrl)
         return <article className="side-card" key={room.id}>
@@ -375,6 +409,7 @@ function App() {
           ? <Fragment key={editingEvent.id}>
             <EventConfiguration event={editingEvent.event} onChange={updateActive} onBack={() => setView('list')} shared={sharedEvents} pending={pending} />
             {acceptedCode !== null && <EventRegistrations eventId={editingEvent.id} organiserCode={acceptedCode} shared={sharedEvents} />}
+            {acceptedCode !== null && <FeedbackRequests key={editingEvent.id} eventId={editingEvent.id} organiserCode={acceptedCode} />}
           </Fragment>
           : <p role="status">This event is no longer available. Open another event from the list.</p>)}
       </section>
