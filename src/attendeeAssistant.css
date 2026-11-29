@@ -1,0 +1,80 @@
+.attendee-tools {
+  position: fixed;
+  z-index: 20;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+.attendee-assistant-launcher {
+  border: 0;
+  border-radius: 999px;
+  background: #24243a;
+  color: #fff;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 8px 26px #20223838;
+  cursor: pointer;
+}
+
+.attendee-assistant-launcher:hover { background: #3a3a55; }
+
+.attendee-assistant {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(460px, calc(100% - 24px));
+  max-height: min(680px, calc(100dvh - 24px));
+  box-sizing: border-box;
+  padding: 22px;
+  text-align: left;
+  color: #202238;
+}
+
+.attendee-assistant::backdrop { background: #171a2eb8; }
+.attendee-assistant h2 { padding-right: 26px; }
+.attendee-assistant .assistant-intro,
+.attendee-assistant .assistant-privacy { max-width: none; margin: 8px 0; color: #62647a; }
+
+.assistant-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.assistant-topics button {
+  border: 1px solid #e6deea;
+  border-radius: 999px;
+  background: #fff;
+  color: #79003d;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.assistant-transcript {
+  display: grid;
+  gap: 10px;
+  overflow: auto;
+  max-height: min(300px, 42dvh);
+  overscroll-behavior: contain;
+}
+
+.assistant-turn { display: grid; gap: 6px; font-size: 14px; }
+.assistant-question,
+.assistant-answer { padding: 9px 12px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistant-question { justify-self: end; background: #fdeaf4; }
+.assistant-answer { background: #f3f2f7; }
+.assistant-answer small { display: block; color: #62647a; margin-bottom: 4px; }
+.assistant-form { display: flex; gap: 8px; margin-top: 12px; }
+.assistant-form input { flex: 1; min-width: 0; border: 1px solid #ada8b5; border-radius: 8px; padding: 8px 10px; font-size: 16px; }
+.assistant-form button:disabled,
+.assistant-topics button:disabled { opacity: .6; cursor: default; }
+
+@media (min-width: 481px) {
+  .attendee-tools { right: 24px; bottom: 24px; }
+}

@@ -24,7 +24,7 @@ export default function NoPhoto() {
 
   return <>
     <style>{`
-      .no-photo-launcher{position:fixed;z-index:20;right:24px;bottom:24px;border:0;border-radius:999px;background:#b0005a;color:#fff;padding:13px 18px;font:700 14px 'DM Sans',system-ui,sans-serif;box-shadow:0 8px 26px #20223838;cursor:pointer}
+      .no-photo-launcher{border:0;border-radius:999px;background:#b0005a;color:#fff;padding:13px 18px;font:700 14px 'DM Sans',system-ui,sans-serif;box-shadow:0 8px 26px #20223838;cursor:pointer}
       .no-photo-launcher:hover{background:#90004a}.no-photo-launcher:focus-visible,.no-photo-close:focus-visible,.no-photo-download:focus-visible{outline:3px solid #7356d8;outline-offset:3px}
       .no-photo-backdrop{position:fixed;z-index:30;inset:0;background:#171a2eb8;display:grid;place-items:center;padding:20px}
       .no-photo-dialog{position:relative;width:min(100%,420px);box-sizing:border-box;border-radius:20px;background:#fff;padding:30px;text-align:center;color:#202238;box-shadow:0 24px 80px #0004}
@@ -34,7 +34,7 @@ export default function NoPhoto() {
       .no-photo-badge{display:grid;justify-items:center;gap:12px;border:2px solid #b0005a;border-radius:14px;padding:18px;margin:0 auto 20px;width:min(100%,270px);box-sizing:border-box}
       .no-photo-badge strong{font:800 22px Manrope,'DM Sans',sans-serif;letter-spacing:.06em;color:#b0005a}
       .no-photo-qr{display:block;width:190px;height:190px;max-width:100%}.no-photo-download{border:0;border-radius:9px;background:#202238;color:#fff;padding:12px 16px;font:700 14px 'DM Sans',system-ui,sans-serif;cursor:pointer}
-      @media(max-width:480px){.no-photo-launcher{right:14px;bottom:14px}.no-photo-dialog{padding:27px 20px}.no-photo-qr{width:170px;height:170px}}
+      @media(max-width:480px){.no-photo-dialog{padding:27px 20px}.no-photo-qr{width:170px;height:170px}}
     `}</style>
     <button className="no-photo-launcher" onClick={() => setOpen(true)} aria-haspopup="dialog">No Photo QR</button>
     {open && <div className="no-photo-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false) }}>

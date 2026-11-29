@@ -20,6 +20,8 @@ The Agenda highlights the next sessions above the full timeline. Select a sessio
 
 In the attendee event details, choose **Share event** to display the QR code, download it as an SVG, or copy the direct link. In shared mode, the link opens that event for anyone who receives it. Local demo links only work where the demo and the event are available.
 
+Select **Ask the assistant** below **No Photo QR** for help with the app, registration, Live Q&A, and the selected event’s public schedule and rooms. The assistant uses the browser’s on-device Prompt API when supported; the browser may need to download its model first. Suggested questions and unsupported browsers use a built-in English guide. The app does not send questions or chat history to a server, and switching events clears the conversation. Verify AI answers against the event details.
+
 ## Organiser workspace
 
 - Create events from **Add new Event** by entering an event name and date.
