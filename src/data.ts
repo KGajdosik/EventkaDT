@@ -31,6 +31,7 @@ export type Material = { id: string; title: string; url: string; type: 'slides' 
 
 export const attendanceModes = ['onsite', 'online', 'hybrid'] as const
 export type AttendanceMode = typeof attendanceModes[number]
+export type OrganiserContact = { name: string; email: string }
 
 export const registrationFieldTypes = ['text', 'email', 'checkbox', 'choice'] as const
 export type RegistrationField = { id: string; label: string; required: boolean; type?: typeof registrationFieldTypes[number]; options?: string[] }
@@ -55,6 +56,7 @@ export type EventData = {
   attendees: number
   internationalGuests: number
   organizers: string
+  organiserContacts?: OrganiserContact[]
   description: Localized
   languages: Lang[]
   rooms: Room[]
@@ -66,6 +68,18 @@ export type EventData = {
 
 export function datesOf(event: EventData): EventDate[] {
   return event.eventDates ?? [{ date: event.date, label: '', capacity: null }]
+}
+
+export function organisersOf(event: EventData): OrganiserContact[] {
+  if (Array.isArray(event.organiserContacts)) {
+    return event.organiserContacts.filter(contact => typeof contact?.name === 'string' && typeof contact.email === 'string')
+  }
+  return event.organizers.split(' · ').map(name => name.trim()).filter(Boolean).map(name => ({ name, email: '' }))
+}
+
+export function organiserEmail(value: string) {
+  const email = value.trim()
+  return email.length <= 254 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(email) ? email : undefined
 }
 
 export function todayKey() {
@@ -165,6 +179,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     beforeTitle: 'Everything you need for the day', beforeText: 'Check the agenda, plan your route and save the event details.',
     liveTitle: 'Welcome to {event}', liveText: 'Explore what is happening and find your next room.',
     noUpcoming: 'No more sessions are scheduled.', sessionsLabel: 'sessions', eventTeam: 'Event team',
+    eventTeamNoEmail: 'No contact email has been provided yet.', eventTeamClose: 'Close event team',
     afterTitle: 'Thanks for joining us', afterText: 'Event resources stay here so you can revisit them later.',
     room: 'Room', speaker: 'Speaker', details: 'Details',
     speakerProfileLink: 'Visit speaker profile', closeSpeakerProfile: 'Close speaker profile',
@@ -224,6 +239,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     beforeTitle: 'Všetko dôležité na jednom mieste', beforeText: 'Pozrite si program, naplánujte si cestu a uložte si informácie o podujatí.',
     liveTitle: 'Vitajte na {event}', liveText: 'Pozrite si aktuálny program a nájdite ďalšiu miestnosť.',
     noUpcoming: 'Ďalšie sekcie nie sú naplánované.', sessionsLabel: 'sekcie', eventTeam: 'Organizačný tím',
+    eventTeamNoEmail: 'Kontaktný e-mail zatiaľ nie je k dispozícii.', eventTeamClose: 'Zavrieť organizačný tím',
     afterTitle: 'Ďakujeme za účasť', afterText: 'Materiály z podujatia tu zostanú aj po jeho skončení.',
     room: 'Miestnosť', speaker: 'Rečník', details: 'Podrobnosti',
     speakerProfileLink: 'Navštíviť profil rečníka', closeSpeakerProfile: 'Zavrieť profil rečníka',
@@ -283,6 +299,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     beforeTitle: 'Alles Wichtige für den Veranstaltungstag', beforeText: 'Sehen Sie sich das Programm an und planen Sie Ihren Weg.',
     liveTitle: 'Willkommen bei {event}', liveText: 'Entdecken Sie das aktuelle Programm und finden Sie den nächsten Raum.',
     noUpcoming: 'Es sind keine weiteren Sessions geplant.', sessionsLabel: 'Sessions', eventTeam: 'Veranstaltungsteam',
+    eventTeamNoEmail: 'Es wurde noch keine Kontakt-E-Mail-Adresse angegeben.', eventTeamClose: 'Veranstaltungsteam schließen',
     afterTitle: 'Vielen Dank für Ihre Teilnahme', afterText: 'Die Materialien bleiben hier für den späteren Zugriff verfügbar.',
     room: 'Raum', speaker: 'Referent:in', details: 'Details',
     speakerProfileLink: 'Profil besuchen', closeSpeakerProfile: 'Profil schließen',

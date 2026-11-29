@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react'
-import { attendanceModeOf, datesOf, httpsUrl, speakerPhotoSource, ui } from './data'
+import { attendanceModeOf, datesOf, httpsUrl, organiserEmail, organisersOf, speakerPhotoSource, ui } from './data'
 import type { EventData, Lang, Room, Session } from './data'
 
 export type Phase = 'before' | 'live' | 'after'
@@ -73,6 +73,7 @@ export default function AgendaView({ event, lang, phase, onExplore }: {
   const [selected, setSelected] = useState<string | null>(null)
   const [speaker, setSpeaker] = useState<ReturnType<typeof speakerProfile>>()
   const speakerDialog = useRef<HTMLDialogElement>(null)
+  const teamDialog = useRef<HTMLDialogElement>(null)
   const t = ui[lang]
   const mode = attendanceModeOf(event)
   const rooms = new Map(event.rooms.map((room) => [room.id, room]))
@@ -87,7 +88,13 @@ export default function AgendaView({ event, lang, phase, onExplore }: {
     compact={compact} expanded={selected === session.id} onClick={() => setSelected(selected === session.id ? null : session.id)}
     onSpeaker={profile => { setSpeaker(profile); speakerDialog.current?.showModal() }} />
   const locationLabel = { en: 'locations', sk: 'miestnosti', de: 'Räume' }[lang]
-  const organiser = event.organizers.split(' · ')[0]
+  const organisers = organisersOf(event).filter(contact => contact.name.trim())
+  const contacts = organisers.flatMap(({ name, email }) => {
+    const address = organiserEmail(email)
+    if (!address) return []
+    const [local, domain] = address.split('@')
+    return [{ name: name.trim(), address, href: `mailto:${encodeURIComponent(local)}@${domain}` }]
+  })
 
   return <div className="content-grid">
     <section className="main-column">
@@ -112,8 +119,19 @@ export default function AgendaView({ event, lang, phase, onExplore }: {
     <aside className="side-column">
       <div className="side-card event-description"><div className="card-icon violet">✳</div><div className="eyebrow">{t.eventInfo}</div><p>{event.description[lang] || event.description.en}</p><div className="side-stat-row"><span><b>{event.attendees}</b>{t.attendees}</span><span><b>{event.internationalGuests}</b>{t.international}</span></div></div>
       {mode !== 'online' && <div className="side-card location-card"><div className="side-card-heading"><div><div className="eyebrow">{t.location}</div><h3>{event.rooms.length} {locationLabel}</h3></div><button className="round-arrow" aria-label={t.explore} onClick={onExplore}>↗</button></div>{event.rooms.length > 0 && <MiniMap rooms={event.rooms} />}<p className="map-caption">{event.rooms.length ? t.mapCaption : t.mapMissing}</p></div>}
-      {organiser && <div className="side-card organiser-card"><div className="organiser-label"><span className="mini-avatar">{eventInitials(event.title)}</span><span><b>{organiser}</b><small>{event.title} · {t.organiser}</small></span></div><span className="contact-link">{t.eventTeam} <span aria-hidden="true">↗</span></span></div>}
+      {organisers.length > 0 && <div className="side-card organiser-card">
+        <div className="organiser-label"><span className="mini-avatar">{eventInitials(event.title)}</span><span><b>{organisers.map(contact => contact.name.trim()).join(' · ')}</b><small>{event.title} · {t.organiser}</small></span></div>
+        <button type="button" className="contact-link" aria-haspopup="dialog" onClick={() => teamDialog.current?.showModal()}>{t.eventTeam} <span aria-hidden="true">↗</span></button>
+      </div>}
     </aside>
+    <dialog ref={teamDialog} className="share-modal event-share-modal event-team-dialog" aria-labelledby="event-team-title">
+      <button type="button" className="modal-close" aria-label={t.eventTeamClose} onClick={() => teamDialog.current?.close()}>×</button>
+      <h2 id="event-team-title">{t.eventTeam}</h2>
+      {contacts.length ? <ul>{contacts.map((contact, index) => <li key={index}>
+        <b>{contact.name}</b>
+        <a href={contact.href}>{contact.address}</a>
+      </li>)}</ul> : <p>{t.eventTeamNoEmail}</p>}
+    </dialog>
     <dialog ref={speakerDialog} className="share-modal event-share-modal speaker-profile" aria-labelledby="speaker-profile-title">
       <button type="button" className="modal-close" aria-label={t.closeSpeakerProfile} onClick={() => speakerDialog.current?.close()}>×</button>
       <h2 id="speaker-profile-title">{speaker?.name}</h2>

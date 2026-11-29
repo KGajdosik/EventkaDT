@@ -23,6 +23,7 @@ In the attendee event details, choose **Share event** to display the QR code, do
 - Create events from **Add new Event** by entering an event name and date.
 - Use **List of Events** to open and manage existing events. **Upcoming events** includes today and sorts by the next scheduled date, earliest first. An event moves to **Past events** once all its dates have passed; past events are sorted by their last scheduled date, earliest first.
 - Configure each event independently: event details and languages, agenda sessions and speakers, rooms and maps, materials, and attendee updates.
+- In the general event settings, use **Add organiser** to add names and optional email addresses. Attendees can open **Event team ↗** to see and email the contacts. Only enter addresses intended to be public.
 - In **Agenda & speakers**, add a speaker name and optionally a bio, an HTTPS profile link (such as LinkedIn), and a JPEG, PNG or WebP photo up to 10 MB per session. Photos are resized to thumbnails. Speaker information is visible to anyone who can view the event.
 - Choose **On-site only**, **Online only**, or **Online and on-site** in Event setup. For each agenda session, set a room, an HTTPS meeting link (such as Microsoft Teams or Zoom), or both, depending on the format. Attendees click **Join online** on the agenda. Use only meeting links intended for attendees: they are visible without signing in.
 - Under **Event dates**, add each offering of the event. Give dates optional labels (such as “English session”) and set a capacity or leave it blank for unlimited seats. Dates share the same agenda. A date with active bookings cannot be removed or moved.
@@ -49,6 +50,8 @@ On an existing Supabase project, apply pending migrations in filename order befo
 Apply the [material uploads migration](./supabase/migrations/20261128220000_material_uploads.sql) before deploying a frontend with file uploads. Existing material links keep working.
 
 Apply the [Eventilo migration](./supabase/migrations/20261128221000_eventilo_registration.sql) before deploying the Eventilo registration option so attendees can receive the saved link.
+
+Apply the [organiser contacts migration](./supabase/migrations/20261128222000_organiser_contacts.sql) before deploying the event team contact feature. Existing organiser names are kept and start without email addresses.
 
 ## Included demo data
 

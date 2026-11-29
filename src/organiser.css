@@ -29,6 +29,9 @@
 .material-file-name { margin-top: 8px; overflow-wrap: anywhere; }
 .material-file-name button { max-width: 100%; }
 .speaker-profile-fields { grid-column: 1 / -1; }
+.organiser-contact-fields { grid-column: 1 / -1; min-width: 0; }
+.organiser-contact-row { margin-bottom: 12px; }
+.organiser-contact-row p { grid-column: 1 / -1; }
 .speaker-photo-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .speaker-photo-preview img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; }
 .event-language-option { display: inline-flex; gap: 4px; margin-right: 12px; }

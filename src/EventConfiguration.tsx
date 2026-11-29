@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { attendanceModeOf, attendanceModes, datesOf, httpsUrl, languageLabels, registrationChoices, registrationFieldTypes, registrationLimits, seedEvent, speakerPhotoSource, ui, uploadedFloorPlanType, validEventDates, validRegistrationField } from './data'
-import type { EventData, EventDate, Lang, Localized, Room } from './data'
+import { attendanceModeOf, attendanceModes, datesOf, httpsUrl, languageLabels, organiserEmail, organisersOf, registrationChoices, registrationFieldTypes, registrationLimits, seedEvent, speakerPhotoSource, ui, uploadedFloorPlanType, validEventDates, validRegistrationField } from './data'
+import type { EventData, EventDate, Lang, Localized, OrganiserContact, Room } from './data'
 import { acceptsMaterialFile, materialFormats, maxMaterialBatchBytes, maxMaterialBytes } from './materialFiles'
 
 const blankText: Localized = { en: '', sk: '', de: '' }
@@ -88,6 +88,8 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
   const [materialFiles, setMaterialFiles] = useState(new Map<string, File>())
   const [materialError, setMaterialError] = useState<{ id: string; message: string } | null>(null)
   const event = draft ?? storedEvent
+  const organisers = organisersOf(event)
+  const invalidContact = (contact: OrganiserContact) => Boolean(contact.email.trim() && (!contact.name.trim() || !organiserEmail(contact.email)))
   const eventiloInput = localEventiloInput ?? event.eventiloUrl ?? ''
   const eventiloUrl = httpsUrl(eventiloInput.trim())
   const invalidEventiloUrl = Boolean(eventiloInput.trim() && (!eventiloUrl || eventiloUrl.length > 2048 || eventiloUrl.includes('\\')))
@@ -105,6 +107,10 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
     const next = { ...event, ...patch }
     if (shared) setDraft(next)
     else void onChange(next)
+  }
+
+  function changeOrganisers(next: OrganiserContact[]) {
+    update({ organiserContacts: next, organizers: next.map(contact => contact.name.trim()).filter(Boolean).join(' · ') })
   }
 
   function removeDraftFile(id?: string) {
@@ -179,7 +185,23 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
         </div>
         <Field label="Attendees"><input type="number" min="0" value={event.attendees} onChange={(e) => update({ attendees: Math.max(0, Number(e.target.value)) })} /></Field>
         <Field label="International guests"><input type="number" min="0" value={event.internationalGuests} onChange={(e) => update({ internationalGuests: Math.max(0, Number(e.target.value)) })} /></Field>
-        <Field label="Organisers"><input value={event.organizers} onChange={(e) => update({ organizers: e.target.value })} /></Field>
+        <fieldset className="organiser-contact-fields">
+          <legend>Organisers</legend>
+          <p>Only add email addresses intended to be visible to attendees.</p>
+          {organisers.map((contact, index) => {
+            const change = (patch: Partial<OrganiserContact>) => changeOrganisers(organisers.map((item, i) => i === index ? { ...item, ...patch } : item))
+            const invalid = invalidContact(contact)
+            return <div className="form-grid organiser-contact-row" key={index}>
+              <Field label={`Organiser ${index + 1} name`}><input value={contact.name} maxLength={200} onChange={e => change({ name: e.target.value })} /></Field>
+              <Field label={`Organiser ${index + 1} email (optional)`}><input type="email" value={contact.email} maxLength={254}
+                aria-invalid={invalid || undefined} aria-describedby={invalid ? `organiser-email-error-${index}` : undefined}
+                onChange={e => change({ email: e.target.value })} /></Field>
+              {invalid && <p role="alert" id={`organiser-email-error-${index}`}>Enter an organiser name and a valid email address.</p>}
+              <div><Action onClick={() => changeOrganisers(organisers.filter((_, i) => i !== index))}>Remove organiser {index + 1}</Action></div>
+            </div>
+          })}
+          <Action onClick={() => changeOrganisers([...organisers, { name: '', email: '' }])}>Add organiser</Action>
+        </fieldset>
         <fieldset><legend>{t.enabledLanguages}</legend>{seedEvent.languages.map((code) => <label className="event-language-option" key={code}><input type="checkbox" checked={event.languages.includes(code)} disabled={event.languages.length === 1 && event.languages.includes(code)} onChange={(e) => update({ languages: e.target.checked ? [...event.languages, code] : event.languages.filter((item) => item !== code) })} />{languageLabels[code]}</label>)}</fieldset>
         <Field label="Editing language"><select value={language} onChange={(e) => setLanguage(e.target.value as Lang)}>{seedEvent.languages.map((code) => <option key={code} value={code}>{languageLabels[code]}</option>)}</select></Field>
         <Field label={`${t.eventDescription} (${languageLabels[language]})`}><textarea value={event.description[language]} onChange={(e) => update({ description: { ...event.description, [language]: e.target.value } })} /></Field>
@@ -362,7 +384,7 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
         </div>
       })}
     </Card>
-    {shared && <button className="primary-button event-save" disabled={!draft || hasInvalidJoinUrl || hasInvalidSpeakerUrl || invalidFields || invalidDates || invalidEventiloUrl} onClick={async () => {
+    {shared && <button className="primary-button event-save" disabled={!draft || hasInvalidJoinUrl || hasInvalidSpeakerUrl || invalidFields || invalidDates || invalidEventiloUrl || organisers.some(invalidContact)} onClick={async () => {
       if (draft && await onChange({ ...draft, eventiloUrl, registrationFields: registrationFields.map(field => ({
         id: field.id, label: field.label.trim(), required: field.required, type: field.type ?? 'text',
         ...(field.type === 'choice' ? { options: registrationChoices(field) } : {}),

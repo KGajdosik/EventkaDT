@@ -19,7 +19,13 @@
 .session-toggle{position:absolute;inset:0;z-index:1;width:100%;border:0;border-radius:inherit;background:transparent;padding:0}
 .session-toggle:focus-visible,.speaker-name:focus-visible{outline:2px solid #7356d8;outline-offset:2px}
 .speaker-name{position:relative;z-index:2;border:0;background:none;color:#b0005a;font:inherit;text-decoration:underline;padding:0;max-width:100%;overflow-wrap:anywhere;cursor:pointer}
-.speaker-profile{position:fixed;inset:0;margin:auto;max-height:calc(100% - 24px)}
+.speaker-profile,.event-team-dialog{position:fixed;inset:0;margin:auto;max-height:calc(100% - 24px)}
+.organiser-card{gap:10px}
+.organiser-label{min-width:0;overflow-wrap:anywhere}
+.organiser-label .mini-avatar{flex-shrink:0}
+button.contact-link{border:0;background:transparent;padding:8px 0 8px 4px;cursor:pointer;text-decoration:underline}
+.event-team-dialog ul{display:grid;gap:12px;list-style:none;padding:0;text-align:left;overflow-wrap:anywhere}
+.event-team-dialog a{display:block;color:var(--magenta-dark);text-decoration:underline}
 .speaker-profile h2{overflow-wrap:anywhere}
 .speaker-profile img{display:block;width:128px;height:128px;object-fit:cover;border-radius:12px;margin:12px auto}
 .speaker-profile p{text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
