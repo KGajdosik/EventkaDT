@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react'
 import { attendanceModeOf, datesOf, floorPlanSource, httpsUrl, organiserEmail, organisersOf, speakerPhotoSource, ui } from './data'
 import type { EventData, Lang, Room, Session } from './data'
 import PdfFloorPlan from './PdfFloorPlan'
+import FloorPlanZoom from './FloorPlanZoom'
 import EventFeedback from './EventFeedback'
 
 export type Phase = 'before' | 'live' | 'after'
@@ -51,15 +52,15 @@ function SessionCard({ session, room, mode, lang, expanded, onClick, onSpeaker, 
   </div> : card
 }
 
-function FloorPlanThumbnail({ room, plan, lang }: {
+function FloorPlanThumbnail({ room, plan, lang, modern }: {
   room: Room
   plan: NonNullable<ReturnType<typeof floorPlanSource>>
   lang: Lang
+  modern: boolean
 }) {
   const [failedSource, setFailedSource] = useState<string>()
   const t = ui[lang]
-  return <figure className="location-plan-thumbnail">
-    <div className="location-plan-preview">
+  const preview = <div className="location-plan-preview">
       {plan.type === 'pdf'
         ? <PdfFloorPlan source={plan.source} alt={`${room.name} — ${t.floorPlanFirstPage}`} loading={t.floorPlanLoading}
           unavailable={t.floorPlanThumbnailUnavailable} maxDimension={320} />
@@ -67,16 +68,20 @@ function FloorPlanThumbnail({ room, plan, lang }: {
           ? <p role="status">{t.floorPlanThumbnailUnavailable}</p>
           : <img src={plan.source} alt={`${room.name} — ${t.location}`} loading="lazy" onError={() => setFailedSource(plan.source)} />}
     </div>
+  return <figure className="location-plan-thumbnail">
+    {modern && failedSource !== plan.source
+      ? <FloorPlanZoom plan={plan} roomName={room.name} lang={lang}>{preview}</FloorPlanZoom> : preview}
     <figcaption>{room.name}</figcaption>
   </figure>
 }
 
-export default function AgendaView({ eventId, event, lang, phase, onExplore }: {
+export default function AgendaView({ eventId, event, lang, phase, onExplore, modern }: {
   eventId: string
   event: EventData
   lang: Lang
   phase: Phase
   onExplore: () => void
+  modern: boolean
 }) {
   const [selected, setSelected] = useState<string | null>(null)
   const [speaker, setSpeaker] = useState<ReturnType<typeof speakerProfile>>()
@@ -135,7 +140,7 @@ export default function AgendaView({ eventId, event, lang, phase, onExplore }: {
       {mode !== 'online' && <div className="side-card location-card">
         <div className="side-card-heading"><div><div className="eyebrow">{t.location}</div><h3>{event.rooms.length} {locationLabel}</h3></div><button className="round-arrow" aria-label={t.explore} onClick={onExplore}>↗</button></div>
         {locationPlans.length ? <div className="location-plan-grid">{locationPlans.map(({ room, plan }) =>
-          <FloorPlanThumbnail key={room.id} room={room} plan={plan} lang={lang} />
+          <FloorPlanThumbnail key={room.id} room={room} plan={plan} lang={lang} modern={modern} />
         )}</div> : <p className="map-caption">{t.mapMissing}</p>}
       </div>}
       {organisers.length > 0 && <div className="side-card organiser-card">

@@ -10,6 +10,7 @@ import { saveLocalMaterialFiles } from './materialFiles'
 import EventRegistration, { EventRegistrations } from './EventRegistration'
 import { FeedbackInvitation, FeedbackRequests } from './EventFeedback'
 import PdfFloorPlan from './PdfFloorPlan'
+import FloorPlanZoom from './FloorPlanZoom'
 import AgendaView, { eventInitials } from './AgendaView'
 import type { Phase } from './AgendaView'
 import { checkLocalBookingDates, listSharedEvents, localDemoCode, sharedEvents, writeSharedEvent } from './eventBackend'
@@ -396,18 +397,17 @@ function App() {
       </div>
       {(event.announcement[lang] || event.announcement.en) && <div className="admin-notice"><b>{t.updated}</b><span>{event.announcement[lang] || event.announcement.en}</span></div>}
       <nav className="section-tabs" aria-label={t.eventInfo}>{(['agenda', 'explore', 'materials'] as const).map((item, index) => item === 'explore' && mode === 'online' ? null : <button key={item} className={activeSection === item ? 'active' : ''} aria-pressed={activeSection === item} onClick={() => setSection(item)}><span className="icon" aria-hidden="true">{['▦', '⌖', '▤'][index]}</span>{item === 'agenda' && phase === 'after' ? t.feedback : t[item]}</button>)}</nav>
-      {activeSection === 'agenda' && attendeeEvent && <AgendaView key={attendeeEvent.id} eventId={attendeeEvent.id} event={attendeeEvent.event} lang={lang} phase={phase} onExplore={() => setSection('explore')} />}
+      {activeSection === 'agenda' && attendeeEvent && <AgendaView key={attendeeEvent.id} eventId={attendeeEvent.id} event={attendeeEvent.event} lang={lang} phase={phase} onExplore={() => setSection('explore')} modern={modern} />}
       {activeSection === 'explore' && <section className="event-record-list event-resources"><h2>{t.location}</h2>{event.rooms.length ? event.rooms.map((room) => {
         const plan = floorPlanSource(room.floorPlanImageUrl)
+        const preview = plan?.type === 'pdf'
+          ? <PdfFloorPlan source={plan.source} alt={`${room.name} — ${t.floorPlanFirstPage}`} loading={t.floorPlanLoading} unavailable={t.floorPlanUnavailable} />
+          : plan && <img className="event-floor-plan" src={plan.source} alt={`${room.name} — ${t.location}`} />
         return <article className="side-card" key={room.id}>
           <h3>{room.name}</h3><p>{[room.building, room.floor].filter(Boolean).join(' · ')}</p>
           {webUrl(room.mapUrl) && <a href={webUrl(room.mapUrl)}>{t.viewMap}</a>}
-          {plan?.type === 'pdf'
-            ? <>
-              <PdfFloorPlan source={plan.source} alt={`${room.name} — ${t.floorPlanFirstPage}`} loading={t.floorPlanLoading} unavailable={t.floorPlanUnavailable} />
-              <p><a href={plan.source} download="floor-plan.pdf">{t.downloadFloorPlan}</a></p>
-            </>
-            : plan && <img className="event-floor-plan" src={plan.source} alt={`${room.name} — ${t.location}`} />}
+          {modern && plan ? <FloorPlanZoom plan={plan} roomName={room.name} lang={lang}>{preview}</FloorPlanZoom> : preview}
+          {plan?.type === 'pdf' && <p><a href={plan.source} download="floor-plan.pdf">{t.downloadFloorPlan}</a></p>}
         </article>
       }) : <p>{t.mapMissing}</p>}</section>}
       {activeSection === 'materials' && attendeeEvent && <section className="event-record-list event-resources"><h2>{t.materials}</h2>{event.materials.length ? event.materials.map(material => {

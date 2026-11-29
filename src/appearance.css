@@ -253,6 +253,44 @@
 [data-appearance="modern"] .event-resources { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
 [data-appearance="modern"] .event-resources h2 { grid-column: 1 / -1; }
 [data-appearance="modern"] .event-resources .side-card { border-top: 4px solid #e20074; overflow-wrap: anywhere; }
+.floor-plan-zoom { position: relative; }
+.floor-plan-trigger {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 4px;
+  display: grid;
+  justify-items: end;
+  align-items: start;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: zoom-in;
+}
+.floor-plan-trigger span {
+  padding: 4px 8px;
+  border: 1px solid var(--modern-line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--modern-accent);
+  font-size: 1rem;
+}
+.floor-plan-trigger:hover span { background: var(--modern-tint); }
+.floor-plan-dialog {
+  box-sizing: border-box;
+  width: min(940px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: clamp(12px, 3vw, 24px);
+  border: 1px solid var(--modern-line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--modern-ink);
+}
+.floor-plan-dialog::backdrop { background: #271523bf; }
+.floor-plan-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.floor-plan-dialog-header h2 { margin: 0; overflow-wrap: anywhere; }
+.floor-plan-dialog .event-floor-plan { display: block; width: 100%; max-height: 72dvh; object-fit: contain; }
+.floor-plan-dialog a { display: inline-block; margin-top: 10px; }
 
 [data-appearance="modern"] .registration-card {
   display: grid;
