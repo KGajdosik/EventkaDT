@@ -280,7 +280,6 @@
 [data-appearance="modern"] .admin-notice { font-size: .8125rem; }
 [data-appearance="modern"] .event-record.current { border-color: var(--modern-accent); }
 [data-appearance="modern"] .event-record-open { color: var(--modern-accent); }
-[data-appearance="modern"] .organiser-layout { display: block; }
 [data-appearance="modern"] .admin-sidebar {
   position: static;
   display: flex;

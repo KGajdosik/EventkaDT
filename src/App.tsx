@@ -419,7 +419,7 @@ function App() {
       }) : <p>{t.noMaterials}</p>}</section>}
       </>}
       <footer className="footer"><span>eventka<span>DT</span> · {event.title}</span><span>{sharedEvents ? 'Events are shared across devices.' : t.storageNote}</span></footer>
-    </main> : <main className="admin-layout organiser-layout">
+    </main> : <main className={`organiser-layout ${modern ? 'page-wrap' : 'admin-layout'}`}>
       <aside className="admin-sidebar"><div className="admin-badge"><span className="admin-badge-icon">⚙</span><span><b>Organiser</b><small>EVENTKADT · {sharedEvents ? 'SHARED WORKSPACE' : 'LOCAL WORKSPACE'}</small></span></div><nav>
         <button className={view === 'list' ? 'active' : ''} disabled={pending} onClick={() => setView('list')}><span className="admin-nav-num">01</span>List of Events<span className="nav-arrow">→</span></button>
         <button className={view === 'create' ? 'active' : ''} disabled={pending} onClick={() => setView('create')}><span className="admin-nav-num">02</span>Add new Event<span className="nav-arrow">→</span></button>
