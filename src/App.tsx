@@ -104,6 +104,7 @@ function App() {
   const [loadError, setLoadError] = useState('')
   const [loading, setLoading] = useState(sharedEvents)
   const refreshId = useRef(0)
+  const liveQaDialog = useRef<HTMLDialogElement>(null)
   const [attendeeId, setAttendeeId] = useState(readEventId)
   const [feedbackToken, setFeedbackToken] = useState(readFeedbackToken)
   const [calendarMonth, setCalendarMonth] = useState<string | null>(null)
@@ -115,6 +116,7 @@ function App() {
   const active = (isAdmin ? editingEvent : attendeeEvent) ?? records[0]
   const event = active?.event ?? seedEvent
   const eventiloUrl = httpsUrl(event.eventiloUrl)
+  const liveQaUrl = httpsUrl(event.liveQaUrl)
   const hasRegistrationForm = event.registrationFields?.some(validRegistrationField)
   const mode = attendanceModeOf(event)
   const activeSection = mode === 'online' && section === 'explore' ? 'agenda' : section
@@ -387,13 +389,20 @@ function App() {
           {phase === 'before' ? (hasRegistrationForm || eventiloUrl) && <div className="hero-registration-actions">
             {hasRegistrationForm && <button className="hero-cta" onClick={() => setRegistrationOpen(true)}>{t.register}<span aria-hidden="true">→</span></button>}
             {eventiloUrl && <a className="hero-cta" href={eventiloUrl}>{t.registerViaEventilo}<span aria-hidden="true">→</span></a>}
-          </div> : <button className="hero-cta" onClick={() => setSection(phase === 'after' ? 'materials' : 'agenda')}>
-            {phase === 'after' ? t.materials : t.agenda}<span aria-hidden="true">→</span>
+          </div> : phase === 'live' ? (liveQaUrl
+            ? <a className="hero-cta" href={liveQaUrl}>{t.liveQa}<span aria-hidden="true">→</span></a>
+            : <button type="button" className="hero-cta" aria-haspopup="dialog" onClick={() => liveQaDialog.current?.showModal()}>{t.liveQa}<span aria-hidden="true">→</span></button>
+          ) : <button className="hero-cta" onClick={() => setSection('materials')}>
+            {t.materials}<span aria-hidden="true">→</span>
           </button>}
         </div>
         <div className="hero-art" aria-hidden="true"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="art-core"><span>{eventInitials(event.title)}</span></div><div className="art-spark spark-one"/><div className="art-spark spark-two"/><div className="art-line line-one"/><div className="art-line line-two"/><span className="art-word">BEYOND<br/>THE AGENDA</span></div>
         <div className="hero-bottom"><span>{event.title}</span><span>{event.date.slice(0, 4)}</span></div>
       </section>
+      {phase === 'live' && !liveQaUrl && <dialog key={attendeeId} ref={liveQaDialog} className="share-modal event-share-modal live-qa-dialog" aria-labelledby="live-qa-dialog-title">
+        <button type="button" className="modal-close" aria-label={t.closeLiveQa} onClick={() => liveQaDialog.current?.close()}>×</button>
+        <h2 id="live-qa-dialog-title">{t.noLiveQa}</h2>
+      </dialog>}
       </div>
       {(event.announcement[lang] || event.announcement.en) && <div className="admin-notice"><b>{t.updated}</b><span>{event.announcement[lang] || event.announcement.en}</span></div>}
       <nav className="section-tabs" aria-label={t.eventInfo}>{(['agenda', 'explore', 'materials'] as const).map((item, index) => item === 'explore' && mode === 'online' ? null : <button key={item} className={activeSection === item ? 'active' : ''} aria-pressed={activeSection === item} onClick={() => setSection(item)}><span className="icon" aria-hidden="true">{['▦', '⌖', '▤'][index]}</span>{item === 'agenda' && phase === 'after' ? t.feedback : t[item]}</button>)}</nav>

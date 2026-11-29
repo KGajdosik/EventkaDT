@@ -31,6 +31,7 @@ In the attendee event details, choose **Share event** to display the QR code, do
 - Under **Event dates**, add each offering of the event. Give dates optional labels (such as “English session”) and set a capacity or leave it blank for unlimited seats. Dates share the same agenda. A date with active bookings cannot be removed or moved.
 - Under **Registration form**, select **Add form field**. Choose short text, email, checkbox, or single choice, and mark fields required or optional. Enter each single-choice option on a separate line. Registration opens when a valid field is saved. The form collects a booking email, using the first required email field if configured.
 - The **Before event** banner shows **Register** when at least one valid registration field is configured, and **Register via Eventilo** when the optional **Eventilo registration URL** in general event settings contains a valid HTTPS link. Configure either or both; if neither is configured, neither button appears. Use a public Eventilo link intended for attendees.
+- In **Organiser workspace → Details**, set the optional **Live Q&A URL** to an HTTPS attendee link for Slido or Telekom Vote. In **Live demo**, the **Live Q&A** button opens that link. If the field is blank, clicking the button opens a **No live Q&A** popup. The Agenda tab remains available.
 - Attendees who register through the built-in form choose a date. A full date offers a waitlist. Attendees save their private booking code to check their status or cancel. When a seat opens, the next booking on that date’s waitlist is promoted. The shared backend queues a promotion email, but no sender is configured and **no emails are sent**.
 - Use **View registrations** in Event setup to see submissions and booking statuses. Browser-only mode stores test bookings on the same device and does not queue emails. In shared mode, anyone with the organiser demo code can read submitted answers: **use test data only**. Booking does not change the manually configured attendee totals.
 - **After event → Feedback** is read-only. Recipients can post one public message through their private invitation link. Names and email addresses are not displayed with feedback; recipients should not include personal information in their comments.
@@ -57,6 +58,8 @@ Apply the [material uploads migration](./supabase/migrations/20261128220000_mate
 Apply the [Eventilo migration](./supabase/migrations/20261128221000_eventilo_registration.sql) before deploying the Eventilo registration option so attendees can receive the saved link.
 
 Apply the [organiser contacts migration](./supabase/migrations/20261128222000_organiser_contacts.sql) before deploying the event team contact feature. Existing organiser names are kept and start without email addresses.
+
+Apply the [Live Q&A migration](./supabase/migrations/20261129110000_live_qa.sql) before deploying Live Q&A so attendees can receive the saved link.
 
 Before deploying event feedback, apply the [event feedback migration](./supabase/migrations/20261129022500_event_feedback.sql). Set these Supabase Edge Function secrets (do not put them in the frontend or commit them):
 

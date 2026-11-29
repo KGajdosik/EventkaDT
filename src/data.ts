@@ -51,6 +51,7 @@ export type EventData = {
   attendanceMode?: AttendanceMode
   registrationFields?: RegistrationField[]
   eventiloUrl?: string
+  liveQaUrl?: string
   eventDates?: EventDate[]
   date: string
   attendees: number
@@ -195,6 +196,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     browseByDate: 'Browse by date', allDates: 'All dates',
     beforeTitle: 'Everything you need for the day', beforeText: 'Check the agenda, plan your route and save the event details.',
     liveTitle: 'Welcome to {event}', liveText: 'Explore what is happening and find your next room.',
+    liveQa: 'Live Q&A', noLiveQa: 'No live Q&A', closeLiveQa: 'Close Live Q&A',
     noUpcoming: 'No more sessions are scheduled.', sessionsLabel: 'sessions', eventTeam: 'Event team',
     eventTeamNoEmail: 'No contact email has been provided yet.', eventTeamClose: 'Close event team',
     afterTitle: 'Thanks for joining us', afterText: 'Event resources stay here so you can revisit them later.',
@@ -267,6 +269,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     browseByDate: 'Prehľad podľa dátumu', allDates: 'Všetky dátumy',
     beforeTitle: 'Všetko dôležité na jednom mieste', beforeText: 'Pozrite si program, naplánujte si cestu a uložte si informácie o podujatí.',
     liveTitle: 'Vitajte na {event}', liveText: 'Pozrite si aktuálny program a nájdite ďalšiu miestnosť.',
+    liveQa: 'Živé otázky a odpovede', noLiveQa: 'Živé otázky a odpovede nie sú dostupné', closeLiveQa: 'Zavrieť živé otázky a odpovede',
     noUpcoming: 'Ďalšie sekcie nie sú naplánované.', sessionsLabel: 'sekcie', eventTeam: 'Organizačný tím',
     eventTeamNoEmail: 'Kontaktný e-mail zatiaľ nie je k dispozícii.', eventTeamClose: 'Zavrieť organizačný tím',
     afterTitle: 'Ďakujeme za účasť', afterText: 'Materiály z podujatia tu zostanú aj po jeho skončení.',
@@ -339,6 +342,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     browseByDate: 'Nach Datum suchen', allDates: 'Alle Termine',
     beforeTitle: 'Alles Wichtige für den Veranstaltungstag', beforeText: 'Sehen Sie sich das Programm an und planen Sie Ihren Weg.',
     liveTitle: 'Willkommen bei {event}', liveText: 'Entdecken Sie das aktuelle Programm und finden Sie den nächsten Raum.',
+    liveQa: 'Live-Fragerunde', noLiveQa: 'Keine Live-Fragerunde', closeLiveQa: 'Live-Fragerunde schließen',
     noUpcoming: 'Es sind keine weiteren Sessions geplant.', sessionsLabel: 'Sessions', eventTeam: 'Veranstaltungsteam',
     eventTeamNoEmail: 'Es wurde noch keine Kontakt-E-Mail-Adresse angegeben.', eventTeamClose: 'Veranstaltungsteam schließen',
     afterTitle: 'Vielen Dank für Ihre Teilnahme', afterText: 'Die Materialien bleiben hier für den späteren Zugriff verfügbar.',

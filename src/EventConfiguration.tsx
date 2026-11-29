@@ -81,6 +81,7 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
   const [language, setLanguage] = useState<Lang>('en')
   const [draft, setDraft] = useState<EventData | null>(null)
   const [localEventiloInput, setLocalEventiloInput] = useState<string | null>(null)
+  const [localLiveQaInput, setLocalLiveQaInput] = useState<string | null>(null)
   const [readingFloorPlan, setReadingFloorPlan] = useState(false)
   const [floorPlanError, setFloorPlanError] = useState<{ roomId: string; message: string } | null>(null)
   const [readingSpeakerPhoto, setReadingSpeakerPhoto] = useState(false)
@@ -93,6 +94,9 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
   const eventiloInput = localEventiloInput ?? event.eventiloUrl ?? ''
   const eventiloUrl = httpsUrl(eventiloInput.trim())
   const invalidEventiloUrl = Boolean(eventiloInput.trim() && (!eventiloUrl || eventiloUrl.length > 2048 || eventiloUrl.includes('\\')))
+  const liveQaInput = localLiveQaInput ?? event.liveQaUrl ?? ''
+  const liveQaUrl = httpsUrl(liveQaInput.trim())
+  const invalidLiveQaUrl = Boolean(liveQaInput.trim() && (!liveQaUrl || liveQaUrl.length > 2048 || liveQaInput.includes('\\')))
   const registrationFields = event.registrationFields ?? []
   const invalidFields = registrationFields.some(field => !validRegistrationField(field))
   const dates = datesOf(event)
@@ -182,6 +186,22 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
           <small id="eventilo-url-help">{invalidEventiloUrl
             ? 'Enter a valid HTTPS URL of up to 2,048 characters.'
             : 'Leave blank to hide Register via Eventilo.'}</small>
+        </div>
+        <div>
+          <Field label="Live Q&A URL (optional)"><input type="url" maxLength={2048} value={liveQaInput}
+            placeholder="https://"
+            aria-invalid={invalidLiveQaUrl || undefined} aria-describedby="live-qa-url-help"
+            onChange={e => {
+              if (shared) update({ liveQaUrl: e.target.value })
+              else setLocalLiveQaInput(e.target.value)
+            }}
+            onBlur={async () => {
+              if (!shared && localLiveQaInput !== null && !invalidLiveQaUrl &&
+                await onChange({ ...event, liveQaUrl })) setLocalLiveQaInput(null)
+            }} /></Field>
+          <small id="live-qa-url-help">{invalidLiveQaUrl
+            ? 'Enter a valid HTTPS URL of up to 2,048 characters.'
+            : 'Use a public Slido or Telekom Vote attendee link. Leave blank to show “No live Q&A” when clicked.'}</small>
         </div>
         <Field label="Attendees"><input type="number" min="0" value={event.attendees} onChange={(e) => update({ attendees: Math.max(0, Number(e.target.value)) })} /></Field>
         <Field label="International guests"><input type="number" min="0" value={event.internationalGuests} onChange={(e) => update({ internationalGuests: Math.max(0, Number(e.target.value)) })} /></Field>
@@ -384,8 +404,8 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
         </div>
       })}
     </Card>
-    {shared && <button className="primary-button event-save" disabled={!draft || hasInvalidJoinUrl || hasInvalidSpeakerUrl || invalidFields || invalidDates || invalidEventiloUrl || organisers.some(invalidContact)} onClick={async () => {
-      if (draft && await onChange({ ...draft, eventiloUrl, registrationFields: registrationFields.map(field => ({
+    {shared && <button className="primary-button event-save" disabled={!draft || hasInvalidJoinUrl || hasInvalidSpeakerUrl || invalidFields || invalidDates || invalidEventiloUrl || invalidLiveQaUrl || organisers.some(invalidContact)} onClick={async () => {
+      if (draft && await onChange({ ...draft, eventiloUrl, liveQaUrl, registrationFields: registrationFields.map(field => ({
         id: field.id, label: field.label.trim(), required: field.required, type: field.type ?? 'text',
         ...(field.type === 'choice' ? { options: registrationChoices(field) } : {}),
       })) }, materialFiles)) {
