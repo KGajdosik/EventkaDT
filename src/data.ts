@@ -126,6 +126,12 @@ export function httpsUrl(value?: string) {
   return url.protocol === 'https:' && !url.username && !url.password ? url.href : undefined
 }
 
+export function webUrl(value: string) {
+  if (!URL.canParse(value)) return undefined
+  const url = new URL(value)
+  return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined
+}
+
 export function speakerPhotoSource(value?: string) {
   return typeof value === 'string' && value.length <= 24 * 1024 &&
     /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : undefined
@@ -134,6 +140,13 @@ export function speakerPhotoSource(value?: string) {
 export function uploadedFloorPlanType(value: string): 'image' | 'pdf' | undefined {
   const match = /^data:(image\/(?:jpeg|png|webp)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/.exec(value)
   if (match) return match[1] === 'application/pdf' ? 'pdf' : 'image'
+}
+
+export function floorPlanSource(value: string): { type: 'image' | 'pdf'; source: string } | undefined {
+  const type = uploadedFloorPlanType(value)
+  if (type) return { type, source: value }
+  const source = webUrl(value)
+  if (source) return { type: 'image', source }
 }
 
 export const STORAGE_KEY = 'eventkadt-demo-event-v1'
@@ -196,7 +209,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     announcePlaceholder: 'Write a short update for attendees…', adminGate: 'Organiser access',
     accessCode: 'Demo access code', enter: 'Continue', cancel: 'Cancel', back: 'Back to attendee view',
     adminNotice: 'Demo organiser view. For production, protect this area and equipment data with authenticated admin access.',
-    mapCaption: 'Illustrative location guide — ask the event team for the exact floor plan.',
+    floorPlanThumbnailUnavailable: 'Floor-plan preview unavailable.',
     remove: 'Remove', languageHelp: 'Enter the session title and description in each language you enable.',
     noSessions: 'No sessions yet. Add the agenda in the organiser workspace.',
     resetConfirm: 'Reset the local demo data to the original TECH FORWARD example?',
@@ -256,7 +269,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     announcePlaceholder: 'Napíšte krátky oznam pre účastníkov…', adminGate: 'Prístup organizátora',
     accessCode: 'Ukážkový prístupový kód', enter: 'Pokračovať', cancel: 'Zrušiť', back: 'Späť na pohľad účastníka',
     adminNotice: 'Ukážkový organizačný pohľad. V produkcii chráňte túto zónu a údaje o vybavení prihlásením administrátora.',
-    mapCaption: 'Ilustračná navigácia — presný pôdorys si vyžiadajte od organizačného tímu.',
+    floorPlanThumbnailUnavailable: 'Náhľad pôdorysu nie je dostupný.',
     remove: 'Odstrániť', languageHelp: 'Vyplňte názov a opis programu v každom zapnutom jazyku.',
     noSessions: 'Program zatiaľ nie je vyplnený. Pridajte ho v organizačnej zóne.',
     resetConfirm: 'Obnoviť miestne ukážkové údaje TECH FORWARD?',
@@ -316,7 +329,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     announcePlaceholder: 'Kurzes Update für Teilnehmende eingeben…', adminGate: 'Zugang für Organisation',
     accessCode: 'Demo-Zugangscode', enter: 'Weiter', cancel: 'Abbrechen', back: 'Zurück zur Teilnehmendenansicht',
     adminNotice: 'Demo-Organisationsansicht. Schützen Sie diesen Bereich und Ausstattungsdaten in der Produktion durch authentifizierten Admin-Zugang.',
-    mapCaption: 'Schematische Orientierung — den genauen Grundriss erhalten Sie beim Veranstaltungsteam.',
+    floorPlanThumbnailUnavailable: 'Grundrissvorschau nicht verfügbar.',
     remove: 'Entfernen', languageHelp: 'Titel und Beschreibung in jeder aktivierten Sprache eingeben.',
     noSessions: 'Noch keine Programmpunkte. Fügen Sie das Programm im Organisationsbereich hinzu.',
     resetConfirm: 'Lokale TECH FORWARD-Beispieldaten zurücksetzen?',

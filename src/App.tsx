@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { attendanceModeOf, datesOf, formatEventDate, httpsUrl, languageLabels, seedEvent, STORAGE_KEY, todayKey, ui, uploadedFloorPlanType, validCalendarDate, validRegistrationField } from './data'
+import { attendanceModeOf, datesOf, floorPlanSource, formatEventDate, httpsUrl, languageLabels, seedEvent, STORAGE_KEY, todayKey, ui, validCalendarDate, validRegistrationField, webUrl } from './data'
 import type { EventData, Lang } from './data'
 import EventConfiguration from './EventConfiguration'
 import EventCalendar from './EventCalendar'
@@ -70,12 +70,6 @@ function organiserEventGroups(records: EventRecord[]) {
     { title: 'Upcoming events', entries: upcoming.sort(byDate).concat(undated), empty: 'No upcoming events.' },
     { title: 'Past events', entries: past.sort(byDate), empty: 'No past events.' },
   ]
-}
-
-function webUrl(value: string) {
-  if (!URL.canParse(value)) return undefined
-  const url = new URL(value)
-  return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined
 }
 
 function App() {
@@ -341,17 +335,16 @@ function App() {
       <nav className="section-tabs" aria-label={t.eventInfo}>{(['agenda', 'explore', 'materials'] as const).map((item, index) => item === 'explore' && mode === 'online' ? null : <button key={item} className={activeSection === item ? 'active' : ''} aria-pressed={activeSection === item} onClick={() => setSection(item)}><span className="icon" aria-hidden="true">{['▦', '⌖', '▤'][index]}</span>{t[item]}</button>)}</nav>
       {activeSection === 'agenda' && attendeeEvent && <AgendaView key={attendeeEvent.id} event={attendeeEvent.event} lang={lang} phase={phase} onExplore={() => setSection('explore')} />}
       {activeSection === 'explore' && <section className="event-record-list"><h2>{t.location}</h2>{event.rooms.length ? event.rooms.map((room) => {
-        const uploaded = uploadedFloorPlanType(room.floorPlanImageUrl)
-        const image = uploaded === 'image' ? room.floorPlanImageUrl : webUrl(room.floorPlanImageUrl)
+        const plan = floorPlanSource(room.floorPlanImageUrl)
         return <article className="side-card" key={room.id}>
           <h3>{room.name}</h3><p>{[room.building, room.floor].filter(Boolean).join(' · ')}</p>
           {webUrl(room.mapUrl) && <a href={webUrl(room.mapUrl)}>{t.viewMap}</a>}
-          {uploaded === 'pdf'
+          {plan?.type === 'pdf'
             ? <>
-              <PdfFloorPlan source={room.floorPlanImageUrl} alt={`${room.name} — ${t.floorPlanFirstPage}`} loading={t.floorPlanLoading} unavailable={t.floorPlanUnavailable} />
-              <p><a href={room.floorPlanImageUrl} download="floor-plan.pdf">{t.downloadFloorPlan}</a></p>
+              <PdfFloorPlan source={plan.source} alt={`${room.name} — ${t.floorPlanFirstPage}`} loading={t.floorPlanLoading} unavailable={t.floorPlanUnavailable} />
+              <p><a href={plan.source} download="floor-plan.pdf">{t.downloadFloorPlan}</a></p>
             </>
-            : image && <img className="event-floor-plan" src={image} alt={`${room.name} — ${t.location}`} />}
+            : plan && <img className="event-floor-plan" src={plan.source} alt={`${room.name} — ${t.location}`} />}
         </article>
       }) : <p>{t.mapMissing}</p>}</section>}
       {activeSection === 'materials' && attendeeEvent && <section className="event-record-list"><h2>{t.materials}</h2>{event.materials.length ? event.materials.map(material => {

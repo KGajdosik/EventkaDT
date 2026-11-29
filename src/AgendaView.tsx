@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react'
-import { attendanceModeOf, datesOf, httpsUrl, organiserEmail, organisersOf, speakerPhotoSource, ui } from './data'
+import { attendanceModeOf, datesOf, floorPlanSource, httpsUrl, organiserEmail, organisersOf, speakerPhotoSource, ui } from './data'
 import type { EventData, Lang, Room, Session } from './data'
+import PdfFloorPlan from './PdfFloorPlan'
 
 export type Phase = 'before' | 'live' | 'after'
 
@@ -49,19 +50,24 @@ function SessionCard({ session, room, mode, lang, expanded, onClick, onSpeaker, 
   </div> : card
 }
 
-function MiniMap({ rooms }: { rooms: Room[] }) {
-  const buildings = new Map<string, string[]>()
-  for (const room of rooms) {
-    const building = room.building.split(' · ')[0] || 'Other building'
-    const names = buildings.get(building) ?? []
-    names.push(room.name)
-    buildings.set(building, names)
-  }
-  return <div className="mini-map"><div className="map-grid"/><div className="map-building-list">
-    {[...buildings].slice(0, 2).map(([building, names], index) => <div className={`map-building building-${index + 1}`} key={building}>
-      <span className="building-index">0{index + 1}</span><b>{building}</b><small>{names.join(' · ')}</small>
-    </div>)}
-  </div><span className="map-label">SCHEMATIC · NOT TO SCALE</span></div>
+function FloorPlanThumbnail({ room, plan, lang }: {
+  room: Room
+  plan: NonNullable<ReturnType<typeof floorPlanSource>>
+  lang: Lang
+}) {
+  const [failedSource, setFailedSource] = useState<string>()
+  const t = ui[lang]
+  return <figure className="location-plan-thumbnail">
+    <div className="location-plan-preview">
+      {plan.type === 'pdf'
+        ? <PdfFloorPlan source={plan.source} alt={`${room.name} — ${t.floorPlanFirstPage}`} loading={t.floorPlanLoading}
+          unavailable={t.floorPlanThumbnailUnavailable} maxDimension={320} />
+        : failedSource === plan.source
+          ? <p role="status">{t.floorPlanThumbnailUnavailable}</p>
+          : <img src={plan.source} alt={`${room.name} — ${t.location}`} loading="lazy" onError={() => setFailedSource(plan.source)} />}
+    </div>
+    <figcaption>{room.name}</figcaption>
+  </figure>
 }
 
 export default function AgendaView({ event, lang, phase, onExplore }: {
@@ -88,6 +94,10 @@ export default function AgendaView({ event, lang, phase, onExplore }: {
     compact={compact} expanded={selected === session.id} onClick={() => setSelected(selected === session.id ? null : session.id)}
     onSpeaker={profile => { setSpeaker(profile); speakerDialog.current?.showModal() }} />
   const locationLabel = { en: 'locations', sk: 'miestnosti', de: 'Räume' }[lang]
+  const locationPlans = mode === 'online' ? [] : event.rooms.flatMap(room => {
+    const plan = floorPlanSource(room.floorPlanImageUrl)
+    return plan ? [{ room, plan }] : []
+  })
   const organisers = organisersOf(event).filter(contact => contact.name.trim())
   const contacts = organisers.flatMap(({ name, email }) => {
     const address = organiserEmail(email)
@@ -118,7 +128,12 @@ export default function AgendaView({ event, lang, phase, onExplore }: {
     </section>
     <aside className="side-column">
       <div className="side-card event-description"><div className="card-icon violet">✳</div><div className="eyebrow">{t.eventInfo}</div><p>{event.description[lang] || event.description.en}</p><div className="side-stat-row"><span><b>{event.attendees}</b>{t.attendees}</span><span><b>{event.internationalGuests}</b>{t.international}</span></div></div>
-      {mode !== 'online' && <div className="side-card location-card"><div className="side-card-heading"><div><div className="eyebrow">{t.location}</div><h3>{event.rooms.length} {locationLabel}</h3></div><button className="round-arrow" aria-label={t.explore} onClick={onExplore}>↗</button></div>{event.rooms.length > 0 && <MiniMap rooms={event.rooms} />}<p className="map-caption">{event.rooms.length ? t.mapCaption : t.mapMissing}</p></div>}
+      {mode !== 'online' && <div className="side-card location-card">
+        <div className="side-card-heading"><div><div className="eyebrow">{t.location}</div><h3>{event.rooms.length} {locationLabel}</h3></div><button className="round-arrow" aria-label={t.explore} onClick={onExplore}>↗</button></div>
+        {locationPlans.length ? <div className="location-plan-grid">{locationPlans.map(({ room, plan }) =>
+          <FloorPlanThumbnail key={room.id} room={room} plan={plan} lang={lang} />
+        )}</div> : <p className="map-caption">{t.mapMissing}</p>}
+      </div>}
       {organisers.length > 0 && <div className="side-card organiser-card">
         <div className="organiser-label"><span className="mini-avatar">{eventInitials(event.title)}</span><span><b>{organisers.map(contact => contact.name.trim()).join(' · ')}</b><small>{event.title} · {t.organiser}</small></span></div>
         <button type="button" className="contact-link" aria-haspopup="dialog" onClick={() => teamDialog.current?.showModal()}>{t.eventTeam} <span aria-hidden="true">↗</span></button>

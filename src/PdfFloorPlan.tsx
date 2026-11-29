@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import type { PDFDocumentLoadingTask, RenderTask } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 
-export default function PdfFloorPlan({ source, alt, loading, unavailable }: {
+export default function PdfFloorPlan({ source, alt, loading, unavailable, maxDimension = 1600 }: {
   source: string
   alt: string
   loading: string
   unavailable: string
+  maxDimension?: number
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -31,7 +32,7 @@ export default function PdfFloorPlan({ source, alt, loading, unavailable }: {
         const page = await pdf.getPage(1)
         if (!active) return
         const { width, height } = page.getViewport({ scale: 1 })
-        const viewport = page.getViewport({ scale: Math.min(3, 1600 / Math.max(width, height)) })
+        const viewport = page.getViewport({ scale: Math.min(3, maxDimension / Math.max(width, height)) })
         canvas.width = Math.max(1, Math.ceil(viewport.width))
         canvas.height = Math.max(1, Math.ceil(viewport.height))
         renderTask = page.render({ canvas, viewport, annotationMode: AnnotationMode.DISABLE })
@@ -50,7 +51,7 @@ export default function PdfFloorPlan({ source, alt, loading, unavailable }: {
       renderTask?.cancel()
       void documentTask?.destroy().catch(error => console.error('Could not release the floor-plan preview.', error))
     }
-  }, [source])
+  }, [source, maxDimension])
 
   return <>
     {status !== 'ready' && <p role="status">{status === 'loading' ? loading : unavailable}</p>}

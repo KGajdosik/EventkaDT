@@ -27,6 +27,12 @@ button.contact-link{border:0;background:transparent;padding:8px 0 8px 4px;cursor
 .event-team-dialog ul{display:grid;gap:12px;list-style:none;padding:0;text-align:left;overflow-wrap:anywhere}
 .event-team-dialog a{display:block;color:var(--magenta-dark);text-decoration:underline}
 .speaker-profile h2{overflow-wrap:anywhere}
+.location-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.location-plan-thumbnail{margin:0;min-width:0}
+.location-plan-preview{aspect-ratio:4/3;display:grid;place-items:center;border:1px solid #eeedf7;border-radius:8px;overflow:hidden;background:#faf9fd}
+.location-plan-preview img,.location-plan-preview canvas{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
+.location-plan-preview p{margin:0;padding:6px;text-align:center;font-size:11px;overflow-wrap:anywhere}
+.location-plan-thumbnail figcaption{margin-top:4px;font-size:11px;overflow-wrap:anywhere}
 .speaker-profile img{display:block;width:128px;height:128px;object-fit:cover;border-radius:12px;margin:12px auto}
 .speaker-profile p{text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
 .speaker-profile a{display:inline-block;margin-top:8px}
