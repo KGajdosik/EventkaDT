@@ -176,12 +176,24 @@ export async function submitInvitedFeedback(eventId: string, token: string, text
 
 export async function sendFeedbackInvitations(eventId: string, organiserCode: string, emails: string[]) {
   if (!url || !key) throw new Error('Sending invitations requires the shared event backend.')
-  const response = await fetch(`${url}/functions/v1/send-feedback-invitations`, {
-    method: 'POST',
-    headers: { apikey: key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ eventId, organiserCode, emails }),
-  })
-  const data: { accepted?: number; skipped?: number; error?: string } = await response.json()
+  let response: Response
+  try {
+    response = await fetch(`${url}/functions/v1/send-feedback-invitations`, {
+      method: 'POST',
+      headers: { apikey: key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventId, organiserCode, emails }),
+    })
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error
+    throw new Error('Could not reach the feedback email service. Check your connection and make sure the Supabase email function is deployed with a verified sender.')
+  }
+  if (!response.headers.get('Content-Type')?.includes('application/json')) {
+    throw new Error(`Unexpected response from the feedback email service (HTTP ${response.status}).`)
+  }
+  const data: { accepted?: number; skipped?: number; error?: string; code?: string } = await response.json()
+  if (response.status === 404 && data.code === 'NOT_FOUND') {
+    throw new Error('The feedback email function has not been deployed to Supabase.')
+  }
   if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : `Could not send invitations (HTTP ${response.status}).`)
   if (typeof data.accepted !== 'number' || typeof data.skipped !== 'number') throw new Error('Could not confirm email acceptance.')
   return { accepted: data.accepted, skipped: data.skipped }

@@ -64,6 +64,8 @@ Before deploying event feedback, apply the [event feedback migration](./supabase
 
 Deploy with `supabase functions deploy send-feedback-invitations --no-verify-jwt`. The function checks the existing organiser code in the database before sending; treat the shared demo code accordingly and only invite people who expect to hear from you. The UI confirms provider acceptance, not delivery. No recipient addresses are stored by the feedback database.
 
+If the organiser cannot reach the feedback email service, check that `send-feedback-invitations` is deployed to the same Supabase project as the frontend and that `FEEDBACK_APP_URL` matches the live app's origin and base path.
+
 ## Included demo data
 
 - TECH FORWARD · 12 May 2027

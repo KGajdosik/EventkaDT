@@ -6,21 +6,22 @@ const emailPattern = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-
 Deno.serve(async request => {
   const appUrl = Deno.env.get('FEEDBACK_APP_URL')
   const origin = request.headers.get('Origin')
-  if (!appUrl || !URL.canParse(appUrl) || new URL(appUrl).protocol !== 'https:') {
-    console.error('FEEDBACK_APP_URL must be an HTTPS URL.')
-    return Response.json({ error: 'Email invitations are not configured.' }, { status: 503 })
-  }
-  const appOrigin = new URL(appUrl).origin
+  const app = appUrl && URL.canParse(appUrl) ? new URL(appUrl) : null
+  const appOrigin = app?.protocol === 'https:' ? app.origin : null
   const cors = {
-    'Access-Control-Allow-Origin': appOrigin,
+    'Access-Control-Allow-Origin': appOrigin ?? '*',
     'Access-Control-Allow-Headers': 'apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin',
   }
   const reply = (value: object, status = 200) => Response.json(value, { status, headers: cors })
-  if (origin && origin !== appOrigin) return reply({ error: 'Origin not allowed.' }, 403)
+  if (appOrigin && origin && origin !== appOrigin) return reply({ error: 'Origin not allowed.' }, 403)
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
   if (request.method !== 'POST') return reply({ error: 'Method not allowed.' }, 405)
+  if (!app || !appOrigin) {
+    console.error('FEEDBACK_APP_URL must be an HTTPS URL.')
+    return reply({ error: 'Email invitations are not configured. Set the public app URL and verified sender in Supabase.' }, 503)
+  }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
@@ -29,7 +30,7 @@ Deno.serve(async request => {
   const secret = Deno.env.get('FEEDBACK_TOKEN_SECRET')
   if (!supabaseUrl || !serviceKey || !resendKey || !from || !secret || !/^[a-f0-9]{64}$/i.test(secret)) {
     console.error('Missing or invalid feedback invitation configuration.')
-    return reply({ error: 'Email invitations are not configured.' }, 503)
+    return reply({ error: 'Email invitations are not configured. Set the verified sender and invitation secrets in Supabase.' }, 503)
   }
 
   let input: unknown
@@ -75,7 +76,7 @@ Deno.serve(async request => {
     }
     const subjectTitle = title.replace(/[\r\n]+/g, ' ')
     const messages = invitations.filter(item => pending.includes(item.hash)).map(item => {
-      const link = new URL(appUrl)
+      const link = new URL(app)
       link.searchParams.set('event', eventId)
       link.searchParams.set('view', 'feedback')
       link.hash = `feedback=${item.token}`
