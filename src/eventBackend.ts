@@ -174,27 +174,39 @@ export async function submitInvitedFeedback(eventId: string, token: string, text
   if (saved !== true) throw new Error('The backend did not confirm the feedback was saved.')
 }
 
-export async function sendFeedbackInvitations(eventId: string, organiserCode: string, emails: string[]) {
-  if (!url || !key) throw new Error('Sending invitations requires the shared event backend.')
+type FeedbackDraft = { email: string; subject: string; text: string }
+
+function isFeedbackDraft(value: unknown): value is FeedbackDraft {
+  return !!value && typeof value === 'object'
+    && 'email' in value && typeof value.email === 'string'
+    && 'subject' in value && typeof value.subject === 'string'
+    && 'text' in value && typeof value.text === 'string'
+}
+
+export async function prepareFeedbackDrafts(eventId: string, organiserCode: string, emails: string[]) {
+  if (!url || !key) throw new Error('Preparing invitations requires the shared event backend.')
   let response: Response
   try {
     response = await fetch(`${url}/functions/v1/send-feedback-invitations`, {
       method: 'POST',
       headers: { apikey: key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ eventId, organiserCode, emails }),
+      // Older function deployments reject draft requests instead of sending email.
+      body: JSON.stringify({ eventId, organiserCode, draftRecipients: emails, mode: 'drafts' }),
     })
   } catch (error) {
     if (!(error instanceof TypeError)) throw error
-    throw new Error('Could not reach the feedback email service. Check your connection and make sure the Supabase email function is deployed with a verified sender.')
+    throw new Error('Could not reach the feedback invitation service. Check your connection and the Supabase function deployment.')
   }
   if (!response.headers.get('Content-Type')?.includes('application/json')) {
     throw new Error(`Unexpected response from the feedback email service (HTTP ${response.status}).`)
   }
-  const data: { accepted?: number; skipped?: number; error?: string; code?: string } = await response.json()
+  const data: { drafts?: unknown; skipped?: unknown; error?: unknown; code?: unknown } = await response.json()
   if (response.status === 404 && data.code === 'NOT_FOUND') {
     throw new Error('The feedback email function has not been deployed to Supabase.')
   }
-  if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : `Could not send invitations (HTTP ${response.status}).`)
-  if (typeof data.accepted !== 'number' || typeof data.skipped !== 'number') throw new Error('Could not confirm email acceptance.')
-  return { accepted: data.accepted, skipped: data.skipped }
+  if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : `Could not prepare invitations (HTTP ${response.status}).`)
+  if (!Array.isArray(data.drafts) || !data.drafts.every(isFeedbackDraft) || typeof data.skipped !== 'number') {
+    throw new Error('The invitation service did not return email drafts. Check that the latest Supabase function is deployed.')
+  }
+  return { drafts: data.drafts, skipped: data.skipped }
 }

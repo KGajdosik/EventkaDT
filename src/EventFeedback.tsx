@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { organiserEmail, ui } from './data'
 import type { Lang } from './data'
-import { FeedbackInvitationInvalidError, feedbackMaxLength, listFeedback, sendFeedbackInvitations, sharedEvents, submitInvitedFeedback } from './eventBackend'
+import { FeedbackInvitationInvalidError, feedbackMaxLength, listFeedback, prepareFeedbackDrafts, sharedEvents, submitInvitedFeedback } from './eventBackend'
 import type { Feedback } from './eventBackend'
 
 export default function EventFeedback({ eventId, lang }: { eventId: string; lang: Lang }) {
@@ -78,11 +78,11 @@ export function FeedbackInvitation({ eventId, title, token, lang, onBack, onPost
 
 export function FeedbackRequests({ eventId, organiserCode }: { eventId: string; organiserCode: string }) {
   const [input, setInput] = useState('')
-  const [result, setResult] = useState<Awaited<ReturnType<typeof sendFeedbackInvitations>> | null>(null)
+  const [result, setResult] = useState<Awaited<ReturnType<typeof prepareFeedbackDrafts>> | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  async function send(event: FormEvent<HTMLFormElement>) {
+  async function prepare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
     setResult(null)
@@ -94,11 +94,10 @@ export function FeedbackRequests({ eventId, organiserCode }: { eventId: string; 
     }
     setBusy(true)
     try {
-      setResult(await sendFeedbackInvitations(eventId, organiserCode, addresses))
-      setInput('')
+      setResult(await prepareFeedbackDrafts(eventId, organiserCode, addresses))
     } catch (error) {
-      console.error('Could not send feedback invitations.', error)
-      setError(error instanceof Error ? error.message : 'Could not send invitations. Please try again.')
+      console.error('Could not prepare feedback drafts.', error)
+      setError(error instanceof Error ? error.message : 'Could not prepare drafts. Please try again.')
     } finally {
       setBusy(false)
     }
@@ -106,16 +105,25 @@ export function FeedbackRequests({ eventId, organiserCode }: { eventId: string; 
 
   return <section className="form-card">
     <div className="form-card-heading"><h3>Feedback requests</h3></div>
-    {!sharedEvents ? <p>Sending feedback invitations requires the shared event backend and a configured email sender.</p> : <>
-      <p>Enter the email addresses for this event. Each recipient gets the same message and their own single-use feedback link. Recipients won’t see each other’s addresses.</p>
-      <form onSubmit={send}>
+    {!sharedEvents ? <p>Preparing feedback invitations requires the shared event backend.</p> : <>
+      <p>Prepare one draft per recipient. Each draft contains a private, single-use feedback link. Open and send each draft from your email app.</p>
+      <form onSubmit={prepare}>
         <label className="field"><span>Recipient email addresses</span><textarea required disabled={busy} value={input} maxLength={13000}
-          placeholder={'attendee@example.com\nanother@example.com'} onChange={event => setInput(event.target.value)} /></label>
+          placeholder={'attendee@example.com\nanother@example.com'} onChange={event => { setInput(event.target.value); setResult(null) }} /></label>
         {error && <p role="alert">{error}</p>}
-        <button type="submit" className="primary-button" disabled={busy}>{busy ? 'Sending invitations…' : 'Send feedback requests'}</button>
+        <button type="submit" className="primary-button" disabled={busy}>{busy ? 'Preparing drafts…' : 'Prepare email drafts'}</button>
       </form>
-      {result && <p role="status">{result.accepted ? `Email provider accepted ${result.accepted} invitation${result.accepted === 1 ? '' : 's'} for delivery.` : 'No new invitations accepted for delivery.'}
-        {result.skipped > 0 && ` ${result.skipped} already submitted feedback.`}</p>}
+      {result && <>
+        <p role="status">{result.drafts.length ? `${result.drafts.length} email draft${result.drafts.length === 1 ? '' : 's'} ready. No emails were sent.` : 'No drafts needed.'}
+          {result.skipped > 0 && ` ${result.skipped} already submitted feedback.`}</p>
+        {result.drafts.length > 0 && <ul>
+          {result.drafts.map(({ email, subject, text }) => {
+            const at = email.lastIndexOf('@')
+            const address = `${encodeURIComponent(email.slice(0, at))}@${email.slice(at + 1)}`
+            return <li key={email}><a href={`mailto:${address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text.replace(/\n/g, '\r\n'))}`}>Open email draft for {email}</a></li>
+          })}
+        </ul>}
+      </>}
     </>}
   </section>
 }

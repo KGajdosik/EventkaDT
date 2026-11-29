@@ -14,23 +14,21 @@ Deno.serve(async request => {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin',
   }
-  const reply = (value: object, status = 200) => Response.json(value, { status, headers: cors })
+  const reply = (value: object, status = 200) => Response.json(value, { status, headers: { ...cors, 'Cache-Control': 'no-store' } })
   if (appOrigin && origin && origin !== appOrigin) return reply({ error: 'Origin not allowed.' }, 403)
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
   if (request.method !== 'POST') return reply({ error: 'Method not allowed.' }, 405)
   if (!app || !appOrigin) {
     console.error('FEEDBACK_APP_URL must be an HTTPS URL.')
-    return reply({ error: 'Email invitations are not configured. Set the public app URL and verified sender in Supabase.' }, 503)
+    return reply({ error: 'Email invitations are not configured. Set the public app URL in Supabase.' }, 503)
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-  const resendKey = Deno.env.get('RESEND_API_KEY')
-  const from = Deno.env.get('FEEDBACK_EMAIL_FROM')
   const secret = Deno.env.get('FEEDBACK_TOKEN_SECRET')
-  if (!supabaseUrl || !serviceKey || !resendKey || !from || !secret || !/^[a-f0-9]{64}$/i.test(secret)) {
+  if (!supabaseUrl || !serviceKey || !secret || !/^[a-f0-9]{64}$/i.test(secret)) {
     console.error('Missing or invalid feedback invitation configuration.')
-    return reply({ error: 'Email invitations are not configured. Set the verified sender and invitation secrets in Supabase.' }, 503)
+    return reply({ error: 'Email invitations are not configured. Check the invitation secrets in Supabase.' }, 503)
   }
 
   let input: unknown
@@ -42,16 +40,25 @@ Deno.serve(async request => {
     return reply({ error: 'Invalid invitation request.' }, 400)
   }
   if (!input || typeof input !== 'object') return reply({ error: 'Invalid invitation request.' }, 400)
-  const { eventId, organiserCode, emails } = input as Record<string, unknown>
+  const { eventId, organiserCode, emails, draftRecipients, mode } = input as Record<string, unknown>
+  if (mode !== undefined && mode !== 'drafts') return reply({ error: 'Invalid invitation mode.' }, 400)
+  const addresses = mode === 'drafts' ? draftRecipients : emails
   if (typeof eventId !== 'string' || !/^event-(default|[a-f0-9-]{36})$/.test(eventId)
       || typeof organiserCode !== 'string' || !organiserCode || organiserCode.length > 256
-      || !Array.isArray(emails) || !emails.length || emails.length > 50
-      || !emails.every(email => typeof email === 'string' && email.length <= 254 && emailPattern.test(email))) {
+      || !Array.isArray(addresses) || !addresses.length || addresses.length > 50
+      || !addresses.every(email => typeof email === 'string' && email.length <= 254 && emailPattern.test(email))) {
     return reply({ error: 'Enter 1 to 50 valid recipient addresses.' }, 400)
   }
 
+  const resendKey = mode === 'drafts' ? undefined : Deno.env.get('RESEND_API_KEY')
+  const from = mode === 'drafts' ? undefined : Deno.env.get('FEEDBACK_EMAIL_FROM')
+  if (mode !== 'drafts' && (!resendKey || !from)) {
+    console.error('Missing verified sender configuration.')
+    return reply({ error: 'Direct sending is not configured. Set the verified sender in Supabase.' }, 503)
+  }
+
   try {
-    const recipients = [...new Set<string>(emails.map(email => email.toLowerCase()))].sort()
+    const recipients = [...new Set<string>(addresses.map(email => email.toLowerCase()))].sort()
     const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
     const invitations = await Promise.all(recipients.map(async email => {
       const token = hex(await crypto.subtle.sign('HMAC', key, encoder.encode(JSON.stringify([eventId, email]))))
@@ -81,15 +88,15 @@ Deno.serve(async request => {
       link.searchParams.set('view', 'feedback')
       link.hash = `feedback=${item.token}`
       return {
-        from,
-        to: [item.email],
+        email: item.email,
         subject: `Feedback request: ${subjectTitle}`,
         text: `Thank you for joining ${title}.\n\nPlease share your feedback using this private link:\n${link.href}\n\nYou can use the link once. Your feedback will be visible on the public event page.`,
       }
     })
     const skipped = recipients.length - messages.length
+    if (mode === 'drafts') return reply({ drafts: messages, skipped })
     if (!messages.length) return reply({ accepted: 0, skipped })
-    const payload = JSON.stringify(messages)
+    const payload = JSON.stringify(messages.map(({ email, subject, text }) => ({ from, to: [email], subject, text })))
     const sent = await fetch('https://api.resend.com/emails/batch', {
       method: 'POST',
       headers: {
@@ -112,6 +119,6 @@ Deno.serve(async request => {
     return reply({ accepted: data.length, skipped })
   } catch (error) {
     console.error('Feedback invitation request failed:', error instanceof Error ? error.name : 'Unknown error')
-    return reply({ error: 'Could not confirm whether invitations were sent. Retry the same list.' }, 502)
+    return reply({ error: mode === 'drafts' ? 'Could not prepare invitation drafts. Please try again.' : 'Could not confirm whether invitations were sent. Retry the same list.' }, 502)
   }
 })

@@ -55,14 +55,12 @@ Apply the [Eventilo migration](./supabase/migrations/20261128221000_eventilo_reg
 
 Apply the [organiser contacts migration](./supabase/migrations/20261128222000_organiser_contacts.sql) before deploying the event team contact feature. Existing organiser names are kept and start without email addresses.
 
-Before deploying event feedback, apply the [event feedback migration](./supabase/migrations/20261129022500_event_feedback.sql). Configure a verified sender domain in Resend and disable link tracking for it so private invitation links are not rewritten. Set these Supabase Edge Function secrets (do not put them in the frontend or commit them):
+Before deploying event feedback, apply the [event feedback migration](./supabase/migrations/20261129022500_event_feedback.sql). Set these Supabase Edge Function secrets (do not put them in the frontend or commit them):
 
-- `RESEND_API_KEY`: a sending API key for the verified domain.
-- `FEEDBACK_EMAIL_FROM`: the verified sender address.
 - `FEEDBACK_APP_URL`: the public HTTPS app URL, including its base path (for example `https://kgajdosik.github.io/EventkaDT/`).
 - `FEEDBACK_TOKEN_SECRET`: a randomly generated, 64-character hexadecimal secret. Keep this value stable across deployments so a recipient gets the same link if invited again.
 
-Deploy with `supabase functions deploy send-feedback-invitations --no-verify-jwt`. The function checks the existing organiser code in the database before sending; treat the shared demo code accordingly and only invite people who expect to hear from you. The UI confirms provider acceptance, not delivery. No recipient addresses are stored by the feedback database.
+Deploy with `supabase functions deploy send-feedback-invitations --no-verify-jwt` before deploying the frontend. The function checks the existing organiser code before issuing links. In **Event setup → Feedback requests**, enter the recipients and select **Prepare email drafts**. Open and send each prefilled draft in your default email app. Each draft has one recipient and a private, single-use link. Preparing drafts does not send anything, and no Resend account or verified sender is required. No recipient addresses are stored by the feedback database.
 
 If the organiser cannot reach the feedback email service, check that `send-feedback-invitations` is deployed to the same Supabase project as the frontend and that `FEEDBACK_APP_URL` matches the live app's origin and base path.
 
