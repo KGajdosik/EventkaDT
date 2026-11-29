@@ -37,6 +37,8 @@
 
 .attendee-assistant::backdrop { background: #171a2eb8; }
 .attendee-assistant h2 { padding-right: 26px; }
+.assistant-language { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; font-weight: 700; }
+.assistant-language select { border: 1px solid #ada8b5; border-radius: 8px; background: #fff; color: inherit; padding: 5px 8px; }
 .attendee-assistant .assistant-intro,
 .attendee-assistant .assistant-privacy { max-width: none; margin: 8px 0; color: #62647a; }
 

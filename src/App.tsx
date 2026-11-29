@@ -123,6 +123,7 @@ function App() {
   const mode = attendanceModeOf(event)
   const activeSection = mode === 'online' && section === 'explore' ? 'agenda' : section
   const [preferredLanguage, setLang] = useState<Lang>('en')
+  const [assistantLanguage, setAssistantLanguage] = useState<Lang | null>(null)
   const languages = attendeeEvent?.event.languages ?? seedEvent.languages
   const lang = languages.includes(preferredLanguage) ? preferredLanguage : languages[0] ?? 'en'
   const [phase, setPhase] = useState<Phase>(linkedPhase)
@@ -474,7 +475,7 @@ function App() {
 
     <div className="attendee-tools">
       <NoPhoto />
-      {!isAdmin && <AttendeeAssistant key={attendeeId} event={attendeeEvent?.event} lang={lang} />}
+      {!isAdmin && <AttendeeAssistant key={attendeeId} event={attendeeEvent?.event} lang={assistantLanguage ?? lang} contentLang={lang} onLanguageChange={setAssistantLanguage} />}
     </div>
     {accessOpen && <div className="modal-backdrop" onMouseDown={(e) => { if (!pending && e.target === e.currentTarget) { setAccessCode(''); setAccessOpen(false) } }}><form className="access-modal" onSubmit={enterAdmin}><div className="modal-icon">⚙</div><span className="eyebrow">EVENTKADT · DEMO</span><h2>Organiser access</h2><p>Enter the demo code to open the organiser workspace.</p><label>Demo access code<input autoFocus required maxLength={256} disabled={pending} type="password" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} placeholder={localDemoCode} /></label><div className="modal-actions"><button type="button" className="quiet-button" disabled={pending} onClick={() => { setAccessCode(''); setAccessOpen(false) }}>Cancel</button><button className="primary-button" disabled={pending}>Continue <span>→</span></button></div></form></div>}
     {toast && <div className="toast" role="status"><span className="toast-check">✓</span>{toast}</div>}
