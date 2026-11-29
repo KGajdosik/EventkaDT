@@ -46,6 +46,7 @@ export type EventData = {
   title: string
   attendanceMode?: AttendanceMode
   registrationFields?: RegistrationField[]
+  eventiloUrl?: string
   eventDates?: EventDate[]
   date: string
   attendees: number
@@ -102,7 +103,7 @@ export function attendanceModeOf(event: EventData): AttendanceMode {
   return event.attendanceMode === 'online' || event.attendanceMode === 'hybrid' ? event.attendanceMode : 'onsite'
 }
 
-export function meetingUrl(value?: string) {
+export function httpsUrl(value?: string) {
   if (!value || !URL.canParse(value)) return undefined
   const url = new URL(value)
   return url.protocol === 'https:' && !url.username && !url.password ? url.href : undefined
@@ -128,7 +129,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     confirmed: 'Booking confirmed', waitlisted: 'On the waitlist', cancelled: 'Booking cancelled', bookingNotFound: 'No booking found for that code.',
     chooseDate: 'Choose your preferred date', waitlistChoice: 'Full — join waitlist', availabilityUnavailable: 'Seat counts are unavailable. Your status is confirmed when you submit.',
     bookingEmail: 'Booking email', noAnswer: 'No answer',
-    register: 'Register', registrationUnavailable: 'Registration is not open yet.', registrationSubmit: 'Submit registration',
+    register: 'Register', registerViaEventilo: 'Register via Eventilo', registrationUnavailable: 'Registration is not open yet.', registrationSubmit: 'Submit registration',
     registrationNotice: 'Demo only. Enter test data, not real personal information. Emails are not sent in this demo.',
     registrationOptional: 'Optional', registrationRequired: 'Fill in each required field.',
     registrationChanged: 'The form has changed. Go back and reopen registration.',
@@ -179,7 +180,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     confirmed: 'Rezervácia potvrdená', waitlisted: 'Na čakacej listine', cancelled: 'Rezervácia zrušená', bookingNotFound: 'Pre tento kód sa nenašla žiadna rezervácia.',
     chooseDate: 'Vyberte preferovaný termín', waitlistChoice: 'Obsadené — pridať sa na čakaciu listinu', availabilityUnavailable: 'Počty miest nie sú dostupné. Stav zistíte po odoslaní.',
     bookingEmail: 'E-mail rezervácie', noAnswer: 'Bez odpovede',
-    register: 'Registrovať sa', registrationUnavailable: 'Registrácia ešte nie je otvorená.', registrationSubmit: 'Odoslať registráciu',
+    register: 'Registrovať sa', registerViaEventilo: 'Registrovať sa cez Eventilo', registrationUnavailable: 'Registrácia ešte nie je otvorená.', registrationSubmit: 'Odoslať registráciu',
     registrationNotice: 'Len ukážka. Zadajte testovacie údaje, nie skutočné osobné údaje. E-maily sa v ukážke neodosielajú.',
     registrationOptional: 'Nepovinné', registrationRequired: 'Vyplňte všetky povinné polia.',
     registrationChanged: 'Formulár sa zmenil. Vráťte sa a znova otvorte registráciu.',
@@ -230,7 +231,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     confirmed: 'Buchung bestätigt', waitlisted: 'Auf der Warteliste', cancelled: 'Buchung storniert', bookingNotFound: 'Für diesen Code wurde keine Buchung gefunden.',
     chooseDate: 'Wählen Sie Ihren Wunschtermin', waitlistChoice: 'Ausgebucht — auf die Warteliste', availabilityUnavailable: 'Die Anzahl freier Plätze ist nicht verfügbar. Den Status sehen Sie nach dem Absenden.',
     bookingEmail: 'E-Mail für die Buchung', noAnswer: 'Keine Antwort',
-    register: 'Registrieren', registrationUnavailable: 'Die Registrierung ist noch nicht geöffnet.', registrationSubmit: 'Registrierung absenden',
+    register: 'Registrieren', registerViaEventilo: 'Über Eventilo registrieren', registrationUnavailable: 'Die Registrierung ist noch nicht geöffnet.', registrationSubmit: 'Registrierung absenden',
     registrationNotice: 'Nur Demo. Geben Sie Testdaten ein, keine echten personenbezogenen Daten. In dieser Demo werden keine E-Mails versendet.',
     registrationOptional: 'Optional', registrationRequired: 'Füllen Sie alle Pflichtfelder aus.',
     registrationChanged: 'Das Formular wurde geändert. Gehen Sie zurück und öffnen Sie die Registrierung erneut.',

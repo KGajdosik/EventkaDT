@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { attendanceModeOf, datesOf, meetingUrl, ui } from './data'
+import { attendanceModeOf, datesOf, httpsUrl, ui } from './data'
 import type { EventData, Lang, Room, Session } from './data'
 
 export type Phase = 'before' | 'live' | 'after'
@@ -20,7 +20,7 @@ function SessionCard({ session, room, mode, lang, expanded, onClick, compact = f
   const t = ui[lang]
   const speaker = session.speaker.trim()
   const title = session.title[lang] || session.title.en
-  const join = mode !== 'onsite' ? meetingUrl(session.joinUrl) : undefined
+  const join = mode !== 'onsite' ? httpsUrl(session.joinUrl) : undefined
   const card = <button className={`session-card ${compact ? 'compact' : ''} ${expanded ? 'expanded' : ''}`} aria-expanded={expanded} onClick={onClick}>
     <span className={`session-type type-${session.type}`}>{session.type === 'main' ? 'MAIN STAGE' : session.type.toUpperCase()}</span>
     <span className="session-main"><b>{title}</b>{mode !== 'online' && <small><span className="icon" aria-hidden="true">⌖</span>{room?.name || t.room}</small>}

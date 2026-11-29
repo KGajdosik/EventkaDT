@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { attendanceModeOf, attendanceModes, datesOf, languageLabels, meetingUrl, registrationChoices, registrationFieldTypes, registrationLimits, seedEvent, ui, uploadedFloorPlanType, validEventDates, validRegistrationField } from './data'
+import { attendanceModeOf, attendanceModes, datesOf, httpsUrl, languageLabels, registrationChoices, registrationFieldTypes, registrationLimits, seedEvent, ui, uploadedFloorPlanType, validEventDates, validRegistrationField } from './data'
 import type { EventData, EventDate, Lang, Localized, Room } from './data'
 import { acceptsMaterialFile, materialFormats, maxMaterialBatchBytes, maxMaterialBytes } from './materialFiles'
 
@@ -56,18 +56,22 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
 }) {
   const [language, setLanguage] = useState<Lang>('en')
   const [draft, setDraft] = useState<EventData | null>(null)
+  const [localEventiloInput, setLocalEventiloInput] = useState<string | null>(null)
   const [readingFloorPlan, setReadingFloorPlan] = useState(false)
   const [floorPlanError, setFloorPlanError] = useState<{ roomId: string; message: string } | null>(null)
   const [materialFiles, setMaterialFiles] = useState(new Map<string, File>())
   const [materialError, setMaterialError] = useState<{ id: string; message: string } | null>(null)
   const event = draft ?? storedEvent
+  const eventiloInput = localEventiloInput ?? event.eventiloUrl ?? ''
+  const eventiloUrl = httpsUrl(eventiloInput.trim())
+  const invalidEventiloUrl = Boolean(eventiloInput.trim() && (!eventiloUrl || eventiloUrl.length > 2048 || eventiloUrl.includes('\\')))
   const registrationFields = event.registrationFields ?? []
   const invalidFields = registrationFields.some(field => !validRegistrationField(field))
   const dates = datesOf(event)
   const invalidDates = !validEventDates(dates)
   const nextDate = invalidDates ? undefined : nextEventDate(dates)
   const mode = attendanceModeOf(event)
-  const invalidJoinUrl = (value?: string) => Boolean(value?.trim() && !meetingUrl(value))
+  const invalidJoinUrl = (value?: string) => Boolean(value?.trim() && !httpsUrl(value))
   const hasInvalidJoinUrl = mode !== 'onsite' && event.sessions.some(session => invalidJoinUrl(session.joinUrl))
   const t = ui.en
   const update = (patch: Partial<EventData>) => {
@@ -130,6 +134,22 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
           const next = attendanceModes.find(item => item === e.target.value)
           if (next) update({ attendanceMode: next })
         }}>{attendanceModes.map(item => <option key={item} value={item}>{t[item]}</option>)}</select></Field>
+        <div>
+          <Field label="Eventilo registration URL (optional)"><input type="url" maxLength={2048} value={eventiloInput}
+            placeholder="https://"
+            aria-invalid={invalidEventiloUrl || undefined} aria-describedby="eventilo-url-help"
+            onChange={e => {
+              if (shared) update({ eventiloUrl: e.target.value })
+              else setLocalEventiloInput(e.target.value)
+            }}
+            onBlur={async () => {
+              if (!shared && localEventiloInput !== null && !invalidEventiloUrl &&
+                await onChange({ ...event, eventiloUrl })) setLocalEventiloInput(null)
+            }} /></Field>
+          <small id="eventilo-url-help">{invalidEventiloUrl
+            ? 'Enter a valid HTTPS URL of up to 2,048 characters.'
+            : 'Leave blank to hide Register via Eventilo.'}</small>
+        </div>
         <Field label="Attendees"><input type="number" min="0" value={event.attendees} onChange={(e) => update({ attendees: Math.max(0, Number(e.target.value)) })} /></Field>
         <Field label="International guests"><input type="number" min="0" value={event.internationalGuests} onChange={(e) => update({ internationalGuests: Math.max(0, Number(e.target.value)) })} /></Field>
         <Field label="Organisers"><input value={event.organizers} onChange={(e) => update({ organizers: e.target.value })} /></Field>
@@ -279,8 +299,8 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
         </div>
       })}
     </Card>
-    {shared && <button className="primary-button event-save" disabled={!draft || hasInvalidJoinUrl || invalidFields || invalidDates} onClick={async () => {
-      if (draft && await onChange({ ...draft, registrationFields: registrationFields.map(field => ({
+    {shared && <button className="primary-button event-save" disabled={!draft || hasInvalidJoinUrl || invalidFields || invalidDates || invalidEventiloUrl} onClick={async () => {
+      if (draft && await onChange({ ...draft, eventiloUrl, registrationFields: registrationFields.map(field => ({
         id: field.id, label: field.label.trim(), required: field.required, type: field.type ?? 'text',
         ...(field.type === 'choice' ? { options: registrationChoices(field) } : {}),
       })) }, materialFiles)) {

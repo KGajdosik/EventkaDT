@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { attendanceModeOf, datesOf, formatEventDate, languageLabels, seedEvent, STORAGE_KEY, todayKey, ui, uploadedFloorPlanType, validCalendarDate } from './data'
+import { attendanceModeOf, datesOf, formatEventDate, httpsUrl, languageLabels, seedEvent, STORAGE_KEY, todayKey, ui, uploadedFloorPlanType, validCalendarDate, validRegistrationField } from './data'
 import type { EventData, Lang } from './data'
 import EventConfiguration from './EventConfiguration'
 import EventCalendar from './EventCalendar'
@@ -86,6 +86,8 @@ function App() {
   const editingEvent = records.find((record) => record.id === editingId)
   const active = (isAdmin ? editingEvent : attendeeEvent) ?? records[0]
   const event = active?.event ?? seedEvent
+  const eventiloUrl = httpsUrl(event.eventiloUrl)
+  const hasRegistrationForm = event.registrationFields?.some(validRegistrationField)
   const mode = attendanceModeOf(event)
   const activeSection = mode === 'online' && section === 'explore' ? 'agenda' : section
   const [preferredLanguage, setLang] = useState<Lang>('en')
@@ -299,10 +301,12 @@ function App() {
           <span className="hero-kicker">{eventDateLabel(event, lang).toUpperCase()} · {t[phase]}</span>
           <h2>{phase === 'live' ? t.liveTitle.replace('{event}', () => event.title) : phase === 'after' ? t.afterTitle : t.beforeTitle}</h2>
           <p>{phase === 'live' ? (mode === 'online' ? t.liveOnlineText : t.liveText) : phase === 'after' ? t.afterText : (mode === 'online' ? t.beforeOnlineText : t.beforeText)}</p>
-          <button className="hero-cta" onClick={() => {
-            if (phase === 'before') setRegistrationOpen(true)
-            else setSection(phase === 'after' ? 'materials' : 'agenda')
-          }}>{phase === 'before' ? t.register : phase === 'after' ? t.materials : t.agenda}<span aria-hidden="true">→</span></button>
+          {phase === 'before' ? (hasRegistrationForm || eventiloUrl) && <div className="hero-registration-actions">
+            {hasRegistrationForm && <button className="hero-cta" onClick={() => setRegistrationOpen(true)}>{t.register}<span aria-hidden="true">→</span></button>}
+            {eventiloUrl && <a className="hero-cta" href={eventiloUrl}>{t.registerViaEventilo}<span aria-hidden="true">→</span></a>}
+          </div> : <button className="hero-cta" onClick={() => setSection(phase === 'after' ? 'materials' : 'agenda')}>
+            {phase === 'after' ? t.materials : t.agenda}<span aria-hidden="true">→</span>
+          </button>}
         </div>
         <div className="hero-art" aria-hidden="true"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="art-core"><span>{eventInitials(event.title)}</span></div><div className="art-spark spark-one"/><div className="art-spark spark-two"/><div className="art-line line-one"/><div className="art-line line-two"/><span className="art-word">BEYOND<br/>THE AGENDA</span></div>
         <div className="hero-bottom"><span>{event.title}</span><span>{event.date.slice(0, 4)}</span></div>
