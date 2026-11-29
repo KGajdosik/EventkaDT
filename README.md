@@ -14,7 +14,7 @@ npm run dev
 Open the local URL printed by Vite. The organiser demo access code is `EventkaDT` (case-sensitive).
 
 Attendees start on the event calendar. Browse with the arrows or select a month, enter a year, and choose **Go** to jump directly. Each event appears by name on all its scheduled dates and keeps the same color. On phones, dates are shown as a list for the selected month. Select an event to see its agenda, location guide, materials and updates.
-The Agenda highlights the next sessions above the full timeline. Select a session card to see its description and, if provided, its speaker.
+The Agenda highlights the next sessions above the full timeline. Select a session card to see its description and speaker. Select the speaker's name to open their profile, which shows any bio, photo, or profile link the organiser has added.
 
 In the attendee event details, choose **Share event** to display the QR code, download it as an SVG, or copy the direct link. In shared mode, the link opens that event for anyone who receives it. Local demo links only work where the demo and the event are available.
 
@@ -23,6 +23,7 @@ In the attendee event details, choose **Share event** to display the QR code, do
 - Create events from **Add new Event** by entering an event name and date.
 - Use **List of Events** to open and manage existing events. **Upcoming events** includes today and sorts by the next scheduled date, earliest first. An event moves to **Past events** once all its dates have passed; past events are sorted by their last scheduled date, earliest first.
 - Configure each event independently: event details and languages, agenda sessions and speakers, rooms and maps, materials, and attendee updates.
+- In **Agenda & speakers**, add a speaker name and optionally a bio, an HTTPS profile link (such as LinkedIn), and a JPEG, PNG or WebP photo up to 10 MB per session. Photos are resized to thumbnails. Speaker information is visible to anyone who can view the event.
 - Choose **On-site only**, **Online only**, or **Online and on-site** in Event setup. For each agenda session, set a room, an HTTPS meeting link (such as Microsoft Teams or Zoom), or both, depending on the format. Attendees click **Join online** on the agenda. Use only meeting links intended for attendees: they are visible without signing in.
 - Under **Event dates**, add each offering of the event. Give dates optional labels (such as “English session”) and set a capacity or leave it blank for unlimited seats. Dates share the same agenda. A date with active bookings cannot be removed or moved.
 - Under **Registration form**, select **Add form field**. Choose short text, email, checkbox, or single choice, and mark fields required or optional. Enter each single-choice option on a separate line. Registration opens when a valid field is saved. The form collects a booking email, using the first required email field if configured.

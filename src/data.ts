@@ -19,6 +19,9 @@ export type Session = {
   roomId: string
   joinUrl?: string
   speaker: string
+  speakerBio?: string
+  speakerUrl?: string
+  speakerPhoto?: string
   description: Localized
   type: 'main' | 'breakout' | 'break' | 'lunch'
 }
@@ -109,6 +112,11 @@ export function httpsUrl(value?: string) {
   return url.protocol === 'https:' && !url.username && !url.password ? url.href : undefined
 }
 
+export function speakerPhotoSource(value?: string) {
+  return typeof value === 'string' && value.length <= 24 * 1024 &&
+    /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : undefined
+}
+
 export function uploadedFloorPlanType(value: string): 'image' | 'pdf' | undefined {
   const match = /^data:(image\/(?:jpeg|png|webp)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/.exec(value)
   if (match) return match[1] === 'application/pdf' ? 'pdf' : 'image'
@@ -159,6 +167,8 @@ export const ui: Record<Lang, Record<string, string>> = {
     noUpcoming: 'No more sessions are scheduled.', sessionsLabel: 'sessions', eventTeam: 'Event team',
     afterTitle: 'Thanks for joining us', afterText: 'Event resources stay here so you can revisit them later.',
     room: 'Room', speaker: 'Speaker', details: 'Details',
+    speakerProfileLink: 'Visit speaker profile', closeSpeakerProfile: 'Close speaker profile',
+    speakerProfileEmpty: 'No additional speaker information has been provided yet.',
     save: 'Publish changes', saved: 'Changes published', reset: 'Reset demo data',
     eventSetup: 'Event setup', agendaSetup: 'Agenda & speakers', roomsSetup: 'Rooms & maps', contentSetup: 'Materials & updates',
     eventName: 'Event name', dateLabel: 'Event date', eventDescription: 'Event description',
@@ -216,6 +226,8 @@ export const ui: Record<Lang, Record<string, string>> = {
     noUpcoming: 'Ďalšie sekcie nie sú naplánované.', sessionsLabel: 'sekcie', eventTeam: 'Organizačný tím',
     afterTitle: 'Ďakujeme za účasť', afterText: 'Materiály z podujatia tu zostanú aj po jeho skončení.',
     room: 'Miestnosť', speaker: 'Rečník', details: 'Podrobnosti',
+    speakerProfileLink: 'Navštíviť profil rečníka', closeSpeakerProfile: 'Zavrieť profil rečníka',
+    speakerProfileEmpty: 'Ďalšie informácie o rečníkovi zatiaľ nie sú k dispozícii.',
     save: 'Publikovať zmeny', saved: 'Zmeny boli publikované', reset: 'Obnoviť ukážkové údaje',
     eventSetup: 'Nastavenie podujatia', agendaSetup: 'Program a rečníci', roomsSetup: 'Miestnosti a mapy', contentSetup: 'Materiály a oznamy',
     eventName: 'Názov podujatia', dateLabel: 'Dátum podujatia', eventDescription: 'Opis podujatia',
@@ -273,6 +285,8 @@ export const ui: Record<Lang, Record<string, string>> = {
     noUpcoming: 'Es sind keine weiteren Sessions geplant.', sessionsLabel: 'Sessions', eventTeam: 'Veranstaltungsteam',
     afterTitle: 'Vielen Dank für Ihre Teilnahme', afterText: 'Die Materialien bleiben hier für den späteren Zugriff verfügbar.',
     room: 'Raum', speaker: 'Referent:in', details: 'Details',
+    speakerProfileLink: 'Profil besuchen', closeSpeakerProfile: 'Profil schließen',
+    speakerProfileEmpty: 'Es sind noch keine weiteren Informationen zur referierenden Person verfügbar.',
     save: 'Änderungen veröffentlichen', saved: 'Änderungen veröffentlicht', reset: 'Beispieldaten zurücksetzen',
     eventSetup: 'Veranstaltung einrichten', agendaSetup: 'Programm & Referierende', roomsSetup: 'Räume & Karten', contentSetup: 'Materialien & Updates',
     eventName: 'Veranstaltungsname', dateLabel: 'Veranstaltungsdatum', eventDescription: 'Beschreibung',

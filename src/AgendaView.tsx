@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { attendanceModeOf, datesOf, httpsUrl, ui } from './data'
+import { useId, useRef, useState } from 'react'
+import { attendanceModeOf, datesOf, httpsUrl, speakerPhotoSource, ui } from './data'
 import type { EventData, Lang, Room, Session } from './data'
 
 export type Phase = 'before' | 'live' | 'after'
@@ -8,30 +8,45 @@ export function eventInitials(title: string) {
   return title.trim().split(/\s+/).slice(0, 2).map((word) => word.charAt(0)).join('').toUpperCase() || 'E'
 }
 
-function SessionCard({ session, room, mode, lang, expanded, onClick, compact = false }: {
+function speakerProfile(session: Session) {
+  const name = session.speaker.trim()
+  if (!name) return undefined
+  const bio = typeof session.speakerBio === 'string' ? session.speakerBio.trim() : ''
+  const link = typeof session.speakerUrl === 'string' ? httpsUrl(session.speakerUrl) : undefined
+  const photo = speakerPhotoSource(session.speakerPhoto)
+  return { name, bio, link, photo }
+}
+
+function SessionCard({ session, room, mode, lang, expanded, onClick, onSpeaker, compact = false }: {
   session: Session
   room?: Room
   mode: ReturnType<typeof attendanceModeOf>
   lang: Lang
   expanded: boolean
   onClick: () => void
+  onSpeaker: (profile: NonNullable<ReturnType<typeof speakerProfile>>) => void
   compact?: boolean
 }) {
   const t = ui[lang]
-  const speaker = session.speaker.trim()
+  const titleId = useId()
+  const profile = expanded ? speakerProfile(session) : undefined
   const title = session.title[lang] || session.title.en
   const join = mode !== 'onsite' ? httpsUrl(session.joinUrl) : undefined
-  const card = <button className={`session-card ${compact ? 'compact' : ''} ${expanded ? 'expanded' : ''}`} aria-expanded={expanded} onClick={onClick}>
+  const card = <div className={`session-card ${compact ? 'compact' : ''} ${expanded ? 'expanded' : ''}`}>
+    <button type="button" className="session-toggle" aria-labelledby={titleId} aria-expanded={expanded} onClick={onClick} />
     <span className={`session-type type-${session.type}`}>{session.type === 'main' ? 'MAIN STAGE' : session.type.toUpperCase()}</span>
-    <span className="session-main"><b>{title}</b>{mode !== 'online' && <small><span className="icon" aria-hidden="true">⌖</span>{room?.name || t.room}</small>}
+    <span className="session-main"><b id={titleId}>{title}</b>{mode !== 'online' && <small><span className="icon" aria-hidden="true">⌖</span>{room?.name || t.room}</small>}
       {expanded && <span className="session-extra">
-        {speaker && <span><b>{t.speaker}:</b> {speaker}</span>}
+        {profile && <span><b>{t.speaker}:</b> <button type="button" className="speaker-name" aria-haspopup="dialog" onClick={() => onSpeaker(profile)}>{profile.name}</button></span>}
         <span>{session.description[lang] || session.description.en}</span>
       </span>}
     </span>
     <span className="session-time">{session.start}<small>— {session.end}</small></span><span className="session-chevron" aria-hidden="true">{expanded ? '−' : '+'}</span>
-  </button>
-  return join ? <div>{card}<a className="session-join" href={join} target="_blank" rel="noopener noreferrer" aria-label={`${t.joinOnline}: ${title}`}>{t.joinOnline} <span aria-hidden="true">↗</span></a></div> : card
+  </div>
+  return join ? <div>
+    {card}
+    <a className="session-join" href={join} target="_blank" rel="noopener noreferrer" aria-label={`${t.joinOnline}: ${title}`}>{t.joinOnline} <span aria-hidden="true">↗</span></a>
+  </div> : card
 }
 
 function MiniMap({ rooms }: { rooms: Room[] }) {
@@ -56,6 +71,8 @@ export default function AgendaView({ event, lang, phase, onExplore }: {
   onExplore: () => void
 }) {
   const [selected, setSelected] = useState<string | null>(null)
+  const [speaker, setSpeaker] = useState<ReturnType<typeof speakerProfile>>()
+  const speakerDialog = useRef<HTMLDialogElement>(null)
   const t = ui[lang]
   const mode = attendanceModeOf(event)
   const rooms = new Map(event.rooms.map((room) => [room.id, room]))
@@ -67,7 +84,8 @@ export default function AgendaView({ event, lang, phase, onExplore }: {
   const date = event.date && datesOf(event).length === 1 ? new Date(`${event.date}T12:00:00Z`) : null
   const dateLabel = date && new Intl.DateTimeFormat(lang === 'sk' ? 'sk-SK' : lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(date).toLocaleUpperCase(lang)
   const card = (session: Session, compact = false) => <SessionCard key={session.id} session={session} room={rooms.get(session.roomId)} mode={mode} lang={lang}
-    compact={compact} expanded={selected === session.id} onClick={() => setSelected(selected === session.id ? null : session.id)} />
+    compact={compact} expanded={selected === session.id} onClick={() => setSelected(selected === session.id ? null : session.id)}
+    onSpeaker={profile => { setSpeaker(profile); speakerDialog.current?.showModal() }} />
   const locationLabel = { en: 'locations', sk: 'miestnosti', de: 'Räume' }[lang]
   const organiser = event.organizers.split(' · ')[0]
 
@@ -96,5 +114,13 @@ export default function AgendaView({ event, lang, phase, onExplore }: {
       {mode !== 'online' && <div className="side-card location-card"><div className="side-card-heading"><div><div className="eyebrow">{t.location}</div><h3>{event.rooms.length} {locationLabel}</h3></div><button className="round-arrow" aria-label={t.explore} onClick={onExplore}>↗</button></div>{event.rooms.length > 0 && <MiniMap rooms={event.rooms} />}<p className="map-caption">{event.rooms.length ? t.mapCaption : t.mapMissing}</p></div>}
       {organiser && <div className="side-card organiser-card"><div className="organiser-label"><span className="mini-avatar">{eventInitials(event.title)}</span><span><b>{organiser}</b><small>{event.title} · {t.organiser}</small></span></div><span className="contact-link">{t.eventTeam} <span aria-hidden="true">↗</span></span></div>}
     </aside>
+    <dialog ref={speakerDialog} className="share-modal event-share-modal speaker-profile" aria-labelledby="speaker-profile-title">
+      <button type="button" className="modal-close" aria-label={t.closeSpeakerProfile} onClick={() => speakerDialog.current?.close()}>×</button>
+      <h2 id="speaker-profile-title">{speaker?.name}</h2>
+      {speaker?.photo && <img src={speaker.photo} alt="" />}
+      {speaker?.bio && <p>{speaker.bio}</p>}
+      {speaker?.link && <a className="secondary-button" href={speaker.link} target="_blank" rel="noopener noreferrer">{t.speakerProfileLink}</a>}
+      {speaker && !speaker.photo && !speaker.bio && !speaker.link && <p>{t.speakerProfileEmpty}</p>}
+    </dialog>
   </div>
 }

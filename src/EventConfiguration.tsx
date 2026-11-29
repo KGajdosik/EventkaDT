@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { attendanceModeOf, attendanceModes, datesOf, httpsUrl, languageLabels, registrationChoices, registrationFieldTypes, registrationLimits, seedEvent, ui, uploadedFloorPlanType, validEventDates, validRegistrationField } from './data'
+import { attendanceModeOf, attendanceModes, datesOf, httpsUrl, languageLabels, registrationChoices, registrationFieldTypes, registrationLimits, seedEvent, speakerPhotoSource, ui, uploadedFloorPlanType, validEventDates, validRegistrationField } from './data'
 import type { EventData, EventDate, Lang, Localized, Room } from './data'
 import { acceptsMaterialFile, materialFormats, maxMaterialBatchBytes, maxMaterialBytes } from './materialFiles'
 
@@ -9,7 +9,8 @@ const sessionTypes = ['main', 'breakout', 'break', 'lunch'] as const
 const materialTypes = ['slides', 'photo', 'guide', 'other'] as const
 const roomFields = ['roomName', 'building', 'floor', 'equipment', 'mapLink'] as const
 const roomKeys = ['name', 'building', 'floor', 'equipment', 'mapUrl'] as const
-const floorPlanTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+const imageTypes = ['image/jpeg', 'image/png', 'image/webp']
+const floorPlanTypes = [...imageTypes, 'application/pdf']
 const maxFloorPlanBytes = 1024 * 1024
 
 function nextEventDate(dates: EventDate[]) {
@@ -33,6 +34,29 @@ function readFloorPlan(file: Blob): Promise<string> {
     reader.onerror = () => reject(reader.error ?? new Error('Could not read the floor-plan file.'))
     reader.readAsDataURL(file)
   })
+}
+
+async function prepareSpeakerPhoto(file: File) {
+  const url = URL.createObjectURL(file)
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    const scale = Math.min(1, 320 / Math.max(image.naturalWidth, image.naturalHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    const context = canvas.getContext('2d', { alpha: false })
+    if (!context) throw new Error('Photo resizing is not available.')
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    for (const quality of [0.8, 0.6, 0.4]) {
+      const photo = speakerPhotoSource(canvas.toDataURL('image/jpeg', quality))
+      if (photo) return photo
+    }
+    throw new Error('The resized photo does not fit the event size limit.')
+  } finally { URL.revokeObjectURL(url) }
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -59,6 +83,8 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
   const [localEventiloInput, setLocalEventiloInput] = useState<string | null>(null)
   const [readingFloorPlan, setReadingFloorPlan] = useState(false)
   const [floorPlanError, setFloorPlanError] = useState<{ roomId: string; message: string } | null>(null)
+  const [readingSpeakerPhoto, setReadingSpeakerPhoto] = useState(false)
+  const [speakerPhotoError, setSpeakerPhotoError] = useState<{ sessionId: string; message: string } | null>(null)
   const [materialFiles, setMaterialFiles] = useState(new Map<string, File>())
   const [materialError, setMaterialError] = useState<{ id: string; message: string } | null>(null)
   const event = draft ?? storedEvent
@@ -71,8 +97,9 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
   const invalidDates = !validEventDates(dates)
   const nextDate = invalidDates ? undefined : nextEventDate(dates)
   const mode = attendanceModeOf(event)
-  const invalidJoinUrl = (value?: string) => Boolean(value?.trim() && !httpsUrl(value))
-  const hasInvalidJoinUrl = mode !== 'onsite' && event.sessions.some(session => invalidJoinUrl(session.joinUrl))
+  const invalidHttpsUrl = (value?: string) => Boolean(value?.trim() && !httpsUrl(value))
+  const hasInvalidJoinUrl = mode !== 'onsite' && event.sessions.some(session => invalidHttpsUrl(session.joinUrl))
+  const hasInvalidSpeakerUrl = event.sessions.some(session => invalidHttpsUrl(session.speakerUrl))
   const t = ui.en
   const update = (patch: Partial<EventData>) => {
     const next = { ...event, ...patch }
@@ -124,7 +151,7 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
     }
   }
 
-  return <fieldset className="admin-edit-view event-editor" disabled={pending || readingFloorPlan}>
+  return <fieldset className="admin-edit-view event-editor" disabled={pending || readingFloorPlan || readingSpeakerPhoto}>
     <legend className="sr-only">Event settings</legend>
     <Card title={event.title || 'Untitled event'} action={<Action onClick={onBack}>← All events</Action>}>
       <p>{shared ? 'Select Save event below to share your edits with attendees. Leaving setup discards unsaved changes.' : 'Changes are saved in this browser.'}</p>
@@ -205,10 +232,46 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
           <Field label={t.ends}><input type="time" value={session.end} onChange={(e) => change({ end: e.target.value })} /></Field>
           {mode !== 'online' && <Field label={t.room}><select value={session.roomId} onChange={(e) => change({ roomId: e.target.value })}><option value="">{t.selectRoom}</option>{event.rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}</select></Field>}
           {mode !== 'onsite' && <div>
-            <Field label="Online meeting link (Teams or Zoom)"><input type="url" value={session.joinUrl ?? ''} aria-invalid={invalidJoinUrl(session.joinUrl)} aria-describedby={invalidJoinUrl(session.joinUrl) ? `join-error-${session.id}` : undefined} onChange={(e) => change({ joinUrl: e.target.value })} /></Field>
-            {invalidJoinUrl(session.joinUrl) && <p role="alert" id={`join-error-${session.id}`}>Enter a valid HTTPS meeting link without embedded credentials.</p>}
+            <Field label="Online meeting link (Teams or Zoom)"><input type="url" value={session.joinUrl ?? ''} aria-invalid={invalidHttpsUrl(session.joinUrl)} aria-describedby={invalidHttpsUrl(session.joinUrl) ? `join-error-${session.id}` : undefined} onChange={(e) => change({ joinUrl: e.target.value })} /></Field>
+            {invalidHttpsUrl(session.joinUrl) && <p role="alert" id={`join-error-${session.id}`}>Enter a valid HTTPS meeting link without embedded credentials.</p>}
           </div>}
           <Field label={t.speakerName}><input value={session.speaker} onChange={(e) => change({ speaker: e.target.value })} /></Field>
+          <div className="speaker-profile-fields form-grid">
+            <Field label="Speaker bio (optional)"><textarea value={session.speakerBio ?? ''} maxLength={3000} onChange={e => change({ speakerBio: e.target.value })} /></Field>
+            <div>
+              <Field label="Speaker profile link (optional)"><input type="url" value={session.speakerUrl ?? ''}
+                placeholder="https://" maxLength={2048} aria-invalid={invalidHttpsUrl(session.speakerUrl)}
+                aria-describedby={invalidHttpsUrl(session.speakerUrl) ? `speaker-url-error-${session.id}` : undefined}
+                onChange={e => change({ speakerUrl: e.target.value })} /></Field>
+              {invalidHttpsUrl(session.speakerUrl) && <p role="alert" id={`speaker-url-error-${session.id}`}>Enter a valid HTTPS profile link without embedded credentials.</p>}
+            </div>
+            <div>
+              <Field label="Speaker photo (JPEG, PNG or WebP, up to 10 MB)"><input type="file" accept={imageTypes.join(',')} onChange={async e => {
+                const input = e.currentTarget
+                const file = input.files?.[0]
+                input.value = ''
+                if (!file) return
+                setSpeakerPhotoError(null)
+                if (!imageTypes.includes(file.type) || !file.size || file.size > maxMaterialBytes) {
+                  setSpeakerPhotoError({ sessionId: session.id, message: 'Choose a JPEG, PNG or WebP photo up to 10 MB.' })
+                  return
+                }
+                setReadingSpeakerPhoto(true)
+                try {
+                  const speakerPhoto = await prepareSpeakerPhoto(file)
+                  if (input.isConnected) change({ speakerPhoto })
+                } catch (error) {
+                  console.error('Could not prepare speaker photo.', error)
+                  setSpeakerPhotoError({ sessionId: session.id, message: 'Could not prepare that photo. Try a different image.' })
+                } finally { setReadingSpeakerPhoto(false) }
+              }} /></Field>
+              {speakerPhotoError?.sessionId === session.id && <p role="alert">{speakerPhotoError.message}</p>}
+              {speakerPhotoSource(session.speakerPhoto) && <div className="speaker-photo-preview">
+                <img src={session.speakerPhoto} alt="Speaker photo preview" />
+                <Action onClick={() => { setSpeakerPhotoError(null); change({ speakerPhoto: undefined }) }}>Remove speaker photo</Action>
+              </div>}
+            </div>
+          </div>
           <Field label="Session type"><select value={session.type} onChange={(e) => { const type = sessionTypes.find((item) => item === e.target.value); if (type) change({ type }) }}>{sessionTypes.map((type) => <option key={type}>{type}</option>)}</select></Field>
           <div><Action onClick={() => update({ sessions: event.sessions.filter((item) => item.id !== session.id) })}>Remove session</Action></div>
         </div>
@@ -299,7 +362,7 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
         </div>
       })}
     </Card>
-    {shared && <button className="primary-button event-save" disabled={!draft || hasInvalidJoinUrl || invalidFields || invalidDates || invalidEventiloUrl} onClick={async () => {
+    {shared && <button className="primary-button event-save" disabled={!draft || hasInvalidJoinUrl || hasInvalidSpeakerUrl || invalidFields || invalidDates || invalidEventiloUrl} onClick={async () => {
       if (draft && await onChange({ ...draft, eventiloUrl, registrationFields: registrationFields.map(field => ({
         id: field.id, label: field.label.trim(), required: field.required, type: field.type ?? 'text',
         ...(field.type === 'choice' ? { options: registrationChoices(field) } : {}),

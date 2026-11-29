@@ -28,6 +28,9 @@
 .event-config-row { border-top: 1px solid #efedf3; margin-top: 16px; padding-top: 16px; }
 .material-file-name { margin-top: 8px; overflow-wrap: anywhere; }
 .material-file-name button { max-width: 100%; }
+.speaker-profile-fields { grid-column: 1 / -1; }
+.speaker-photo-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.speaker-photo-preview img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; }
 .event-language-option { display: inline-flex; gap: 4px; margin-right: 12px; }
 .attendee-back { margin-top: 18px; }
 .event-floor-plan { display: block; max-width: 100%; margin-top: 12px; }

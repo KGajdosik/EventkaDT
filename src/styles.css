@@ -15,4 +15,13 @@
 .event-share-modal .share-url{width:100%;box-sizing:border-box}
 .event-share-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:12px}
 .event-share-actions a{text-decoration:none}
+.session-card{position:relative}
+.session-toggle{position:absolute;inset:0;z-index:1;width:100%;border:0;border-radius:inherit;background:transparent;padding:0}
+.session-toggle:focus-visible,.speaker-name:focus-visible{outline:2px solid #7356d8;outline-offset:2px}
+.speaker-name{position:relative;z-index:2;border:0;background:none;color:#b0005a;font:inherit;text-decoration:underline;padding:0;max-width:100%;overflow-wrap:anywhere;cursor:pointer}
+.speaker-profile{position:fixed;inset:0;margin:auto;max-height:calc(100% - 24px)}
+.speaker-profile h2{overflow-wrap:anywhere}
+.speaker-profile img{display:block;width:128px;height:128px;object-fit:cover;border-radius:12px;margin:12px auto}
+.speaker-profile p{text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+.speaker-profile a{display:inline-block;margin-top:8px}
 @media(max-width:680px){.event-heading-actions{margin-top:15px}.event-heading-actions .phase-switch{margin-top:0;width:auto;flex-wrap:wrap}}
