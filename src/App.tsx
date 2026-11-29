@@ -18,6 +18,16 @@ import './organiser.css'
 
 type WorkspaceView = 'list' | 'create' | 'edit'
 const EVENTS_KEY = 'eventkadt-events-v1'
+const APPEARANCE_KEY = 'eventkadt-appearance'
+
+function readAppearance() {
+  try {
+    return localStorage.getItem(APPEARANCE_KEY) === 'classic' ? 'classic' : 'modern'
+  } catch (error) {
+    console.warn('Could not read the appearance preference.', error)
+    return 'modern'
+  }
+}
 
 function readEventId() {
   return new URLSearchParams(window.location.search).get('event')
@@ -82,6 +92,8 @@ function organiserEventGroups(records: EventRecord[]) {
 }
 
 function App() {
+  const [appearance, setAppearance] = useState(readAppearance)
+  const modern = appearance === 'modern'
   const [publicRecords, setPublicRecords] = useState<EventRecord[]>(() => sharedEvents ? [] : loadRecords())
   const [organiserRecords, setOrganiserRecords] = useState<EventRecord[]>([])
   const [acceptedCode, setAcceptedCode] = useState<string | null>(null)
@@ -319,28 +331,44 @@ function App() {
     setView('list')
   }
 
-  return <div className="app-shell">
+  function toggleAppearance() {
+    const next = appearance === 'modern' ? 'classic' : 'modern'
+    setAppearance(next)
+    try {
+      localStorage.setItem(APPEARANCE_KEY, next)
+    } catch (error) {
+      console.warn('Could not save the appearance preference.', error)
+    }
+  }
+
+  return <div className="app-shell" data-appearance={appearance}>
     <header className="topbar">
       <a className="brand" href={eventPageUrl(null)} onClick={(e) => { e.preventDefault(); if (!pending) { leaveAdmin(); openEvent(null) } }} aria-label="EventkaDT home"><span className="brand-mark">e</span><span className="brand-name">eventka<span>DT</span></span></a>
       <div className="topbar-center"><span className="live-dot" />{isAdmin ? 'Organiser workspace' : t.demoData}<span className="topbar-divider">·</span>{isAdmin ? event.title : t.preview}</div>
       <div className="topbar-actions">
+        <button type="button" className="appearance-toggle" onClick={toggleAppearance}>{appearance === 'modern' ? t.classicLook : t.modernLook}</button>
         {!isAdmin && <label className="language-select"><span className="sr-only">{t.language}</span><select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label={t.language}>{languages.map((code) => <option key={code} value={code}>{languageLabels[code]}</option>)}</select></label>}
         <button className="organiser-button" disabled={pending} onClick={() => isAdmin ? leaveAdmin() : setAccessOpen(true)}>{isAdmin ? 'Back to attendee view' : t.openOrganiser}</button>
       </div>
     </header>
 
     {!isAdmin && !attendeeEvent ? <main className="page-wrap attendee-home">
-      <div className="event-heading"><h1>{listLabel}<span className="heading-period">.</span></h1></div>
+      {modern ? <div className="discovery-banner">
+        <div><p className="discovery-label">{listLabel}</p><h1>{t.discoverEvents}</h1><p>{t.discoverEventsIntro}</p></div>
+        <span className="discovery-art" aria-hidden="true">e<span>DT</span></span>
+      </div> : <div className="event-heading"><h1>{listLabel}<span className="heading-period">.</span></h1></div>}
       {loading && <p role="status">Loading events…</p>}
       {loadError && <p role="alert">{loadError} <button className="quiet-button" onClick={() => void refreshEvents()}>Retry</button></p>}
       {attendeeId !== null && !loading && !loadError && <p role="status">{t.shareEventUnavailable}</p>}
-      {(records.length > 0 || (!loading && !loadError)) && <EventCalendar records={records} lang={lang} month={calendarMonth} onMonth={setCalendarMonth} onOpen={openEvent} />}
+      {(records.length > 0 || (!loading && !loadError)) && <EventCalendar records={records} lang={lang} month={calendarMonth} onMonth={setCalendarMonth} onOpen={openEvent} modern={modern} />}
     </main> : !isAdmin ? <main className="page-wrap attendee-home">
       {feedbackToken !== null && attendeeEvent ? <FeedbackInvitation key={`${attendeeEvent.id}:${feedbackToken}`} eventId={attendeeEvent.id}
         title={event.title} token={feedbackToken} lang={lang} onBack={closeFeedbackInvitation}
         onPosted={() => { closeFeedbackInvitation(); setToast(t.feedbackPosted) }} />
         : registrationOpen && attendeeEvent ? <EventRegistration key={attendeeEvent.id} eventId={attendeeEvent.id} event={event} lang={lang} onBack={() => setRegistrationOpen(false)} /> : <>
+      <div className="event-overview">
       <button className="quiet-button attendee-back" onClick={() => openEvent(null)}>← {listLabel}</button>
+      {modern && <div className="event-poster" aria-hidden="true"><span>EVENTKADT / {event.date.slice(0, 4)}</span><strong>{eventInitials(event.title)}</strong><span>{event.title}</span></div>}
       <div className="event-heading"><div><div className="eyebrow"><span className="eyebrow-line" />{t.eventInfo}</div><h1>{event.title}<span className="heading-period">.</span></h1><div className="event-meta"><span>{eventDateLabel(event, lang)}</span><i /><span>{event.attendees} {t.attendees}</span><i /><span>{event.internationalGuests} {t.international}</span>{mode !== 'onsite' && <><i /><span>{t[mode]}</span></>}</div></div>
         <div className="event-heading-actions">
           {attendeeEvent && <EventShare key={attendeeEvent.id} eventId={attendeeEvent.id} title={event.title} url={eventPageUrl(attendeeEvent.id)} lang={lang} shared={sharedEvents} />}
@@ -365,10 +393,11 @@ function App() {
         <div className="hero-art" aria-hidden="true"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="art-core"><span>{eventInitials(event.title)}</span></div><div className="art-spark spark-one"/><div className="art-spark spark-two"/><div className="art-line line-one"/><div className="art-line line-two"/><span className="art-word">BEYOND<br/>THE AGENDA</span></div>
         <div className="hero-bottom"><span>{event.title}</span><span>{event.date.slice(0, 4)}</span></div>
       </section>
+      </div>
       {(event.announcement[lang] || event.announcement.en) && <div className="admin-notice"><b>{t.updated}</b><span>{event.announcement[lang] || event.announcement.en}</span></div>}
       <nav className="section-tabs" aria-label={t.eventInfo}>{(['agenda', 'explore', 'materials'] as const).map((item, index) => item === 'explore' && mode === 'online' ? null : <button key={item} className={activeSection === item ? 'active' : ''} aria-pressed={activeSection === item} onClick={() => setSection(item)}><span className="icon" aria-hidden="true">{['▦', '⌖', '▤'][index]}</span>{item === 'agenda' && phase === 'after' ? t.feedback : t[item]}</button>)}</nav>
       {activeSection === 'agenda' && attendeeEvent && <AgendaView key={attendeeEvent.id} eventId={attendeeEvent.id} event={attendeeEvent.event} lang={lang} phase={phase} onExplore={() => setSection('explore')} />}
-      {activeSection === 'explore' && <section className="event-record-list"><h2>{t.location}</h2>{event.rooms.length ? event.rooms.map((room) => {
+      {activeSection === 'explore' && <section className="event-record-list event-resources"><h2>{t.location}</h2>{event.rooms.length ? event.rooms.map((room) => {
         const plan = floorPlanSource(room.floorPlanImageUrl)
         return <article className="side-card" key={room.id}>
           <h3>{room.name}</h3><p>{[room.building, room.floor].filter(Boolean).join(' · ')}</p>
@@ -381,7 +410,7 @@ function App() {
             : plan && <img className="event-floor-plan" src={plan.source} alt={`${room.name} — ${t.location}`} />}
         </article>
       }) : <p>{t.mapMissing}</p>}</section>}
-      {activeSection === 'materials' && attendeeEvent && <section className="event-record-list"><h2>{t.materials}</h2>{event.materials.length ? event.materials.map(material => {
+      {activeSection === 'materials' && attendeeEvent && <section className="event-record-list event-resources"><h2>{t.materials}</h2>{event.materials.length ? event.materials.map(material => {
         const link = webUrl(material.url)
         return <article className="side-card" key={material.id}>
           {link ? <a href={link}>{material.title}</a> : <span>{material.title}</span>}
@@ -398,6 +427,23 @@ function App() {
       </nav><button className="reset-button" disabled={pending} onClick={leaveAdmin}>Back to attendee view</button></aside>
       <section className="admin-main"><div className="admin-head"><div><div className="eyebrow"><span className="eyebrow-line" />ORGANISER WORKSPACE</div><h2>{view === 'list' ? 'List of Events' : view === 'create' ? 'Add new Event' : 'Event setup'}</h2><p>{sharedEvents ? 'Manage events shared with attendees.' : 'Manage your event information in this browser.'}</p></div><span className="draft-badge"><span/>{sharedEvents ? 'SHARED DEMO' : 'LOCAL DEMO'}</span></div>
         <div className="admin-notice"><span>i</span><span>{sharedEvents ? 'Events are stored in the shared backend. Anyone with the demo code can manage all events. Do not enter sensitive information.' : `Events are stored in this browser only. Demo access code: ${localDemoCode}. This code is not production security.`}</span></div>
+        {modern && view === 'list' && <dl className="workspace-stats">
+          <div><dt>Events</dt><dd>{records.length}</dd></div>
+          <div><dt>Scheduled dates</dt><dd>{records.reduce((total, record) => total + datesOf(record.event).filter(item => validCalendarDate(item.date)).length, 0)}</dd></div>
+          <div><dt>Sessions</dt><dd>{records.reduce((total, record) => total + record.event.sessions.length, 0)}</dd></div>
+        </dl>}
+        {modern && view === 'edit' && editingEvent && <nav className="workspace-sections" aria-label="Event setup sections">
+          {[
+            ['setup-details', 'Details'], ['setup-dates', 'Dates'], ['setup-registration', 'Registration form'],
+            ['setup-agenda', 'Agenda'], ...(mode === 'online' ? [] : [['setup-rooms', 'Rooms']]),
+            ['setup-materials', 'Materials'], ['setup-bookings', 'Registrations'], ['setup-feedback', 'Feedback requests'],
+          ].map(([id, label]) => <a key={id} href={`#${id}`} onClick={event => {
+            event.preventDefault()
+            const section = document.getElementById(id)
+            section?.focus({ preventScroll: true })
+            section?.scrollIntoView({ block: 'start' })
+          }}>{label}</a>)}
+        </nav>}
         {view === 'list' && <section className="event-list-view"><div className="event-list-heading"><div><h3>Your events</h3><p>{records.length} {records.length === 1 ? 'event' : 'events'} in this workspace</p></div><button className="primary-button" disabled={pending} onClick={() => setView('create')}>＋ Add new Event</button></div>
           {organiserEventGroups(records).map(({ title, entries, empty }) => <section className="organiser-event-group" key={title}>
             <h4>{title}</h4>
@@ -408,8 +454,8 @@ function App() {
         {view === 'edit' && (editingEvent
           ? <Fragment key={editingEvent.id}>
             <EventConfiguration event={editingEvent.event} onChange={updateActive} onBack={() => setView('list')} shared={sharedEvents} pending={pending} />
-            {acceptedCode !== null && <EventRegistrations eventId={editingEvent.id} organiserCode={acceptedCode} shared={sharedEvents} />}
-            {acceptedCode !== null && <FeedbackRequests key={editingEvent.id} eventId={editingEvent.id} organiserCode={acceptedCode} />}
+            {acceptedCode !== null && <div id="setup-bookings" className="workspace-section" tabIndex={modern ? -1 : undefined}><EventRegistrations eventId={editingEvent.id} organiserCode={acceptedCode} shared={sharedEvents} /></div>}
+            {acceptedCode !== null && <div id="setup-feedback" className="workspace-section" tabIndex={modern ? -1 : undefined}><FeedbackRequests key={editingEvent.id} eventId={editingEvent.id} organiserCode={acceptedCode} /></div>}
           </Fragment>
           : <p role="status">This event is no longer available. Open another event from the list.</p>)}
       </section>

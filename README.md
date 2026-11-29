@@ -13,6 +13,8 @@ npm run dev
 
 Open the local URL printed by Vite. The organiser demo access code is `EventkaDT` (case-sensitive).
 
+The app opens with the modern Telekom look: a date-based event feed with a compact calendar, a split event overview, and an organiser dashboard with quick links to setup sections. Select a highlighted calendar date to filter the feed, or **All dates** to see the whole month. On wider screens, the calendar sits to the left of the feed and **Show month grid** opens the full calendar. Select **Classic look** in the header to restore the previous layouts, or **Modern look** to switch back. The choice is remembered in the current browser and does not change event data.
+
 Attendees start on the event calendar. Browse with the arrows or select a month, enter a year, and choose **Go** to jump directly. Each event appears by name on all its scheduled dates and keeps the same color. On phones, dates are shown as a list for the selected month. Select an event to see its agenda, location guide, materials and updates.
 The Agenda highlights the next sessions above the full timeline. Select a session card to see its description and speaker. Select the speaker's name to open their profile, which shows any bio, photo, or profile link the organiser has added.
 

@@ -63,8 +63,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="field"><span>{label}</span>{children}</label>
 }
 
-function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
-  return <section className="form-card"><div className="form-card-heading"><h3>{title}</h3>{action}</div>{children}</section>
+function Card({ id, title, action, children }: { id: string; title: string; action?: ReactNode; children: ReactNode }) {
+  return <section id={id} tabIndex={-1} aria-labelledby={`${id}-title`} className="form-card"><div className="form-card-heading"><h3 id={`${id}-title`}>{title}</h3>{action}</div>{children}</section>
 }
 
 function Action({ children, onClick }: { children: ReactNode; onClick: () => void }) {
@@ -159,7 +159,7 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
 
   return <fieldset className="admin-edit-view event-editor" disabled={pending || readingFloorPlan || readingSpeakerPhoto}>
     <legend className="sr-only">Event settings</legend>
-    <Card title={event.title || 'Untitled event'} action={<Action onClick={onBack}>← All events</Action>}>
+    <Card id="setup-details" title={event.title || 'Untitled event'} action={<Action onClick={onBack}>← All events</Action>}>
       <p>{shared ? 'Select Save event below to share your edits with attendees. Leaving setup discards unsaved changes.' : 'Changes are saved in this browser.'}</p>
       <div className="form-grid">
         <Field label={t.eventName}><input value={event.title} onChange={(e) => update({ title: e.target.value })} /></Field>
@@ -207,7 +207,7 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
         <Field label={`${t.eventDescription} (${languageLabels[language]})`}><textarea value={event.description[language]} onChange={(e) => update({ description: { ...event.description, [language]: e.target.value } })} /></Field>
       </div>
     </Card>
-    <Card title="Event dates" action={<button type="button" className="secondary-button" disabled={dates.length >= registrationLimits.dates || !nextDate} onClick={() => {
+    <Card id="setup-dates" title="Event dates" action={<button type="button" className="secondary-button" disabled={dates.length >= registrationLimits.dates || !nextDate} onClick={() => {
       if (nextDate) changeDates([...dates, { date: nextDate, label: '', capacity: null }])
     }}>Add event date</button>}>
       <p>Leave capacity blank for unlimited seats. When a date is full, attendees can join its waitlist.</p>
@@ -222,7 +222,7 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
       })}
       {invalidDates && <p role="status">Enter distinct dates and capacities between 1 and {registrationLimits.capacity}, or leave capacity blank.</p>}
     </Card>
-    <Card title="Registration form" action={<button type="button" className="secondary-button" disabled={registrationFields.length >= registrationLimits.fields} onClick={() =>
+    <Card id="setup-registration" title="Registration form" action={<button type="button" className="secondary-button" disabled={registrationFields.length >= registrationLimits.fields} onClick={() =>
       update({ registrationFields: [...registrationFields, { id: crypto.randomUUID(), label: '', required: true }] })
     }>Add form field</button>}>
       <p>Add up to {registrationLimits.fields} questions. A booking email is collected for test waitlist notifications. Use test data only.</p>
@@ -243,7 +243,7 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
       })}
       {invalidFields && <p role="status">Name each field and enter 2–{registrationLimits.options} distinct choices for single-choice fields (up to {registrationLimits.label} characters each).</p>}
     </Card>
-    <Card title={t.agendaSetup} action={<Action onClick={() => update({ sessions: [...event.sessions, { id: crypto.randomUUID(), title: { ...blankText, en: 'New session' }, description: blankText, start: '09:00', end: '10:00', roomId: '', speaker: '', type: 'main' }] })}>{t.addSession}</Action>}>
+    <Card id="setup-agenda" title={t.agendaSetup} action={<Action onClick={() => update({ sessions: [...event.sessions, { id: crypto.randomUUID(), title: { ...blankText, en: 'New session' }, description: blankText, start: '09:00', end: '10:00', roomId: '', speaker: '', type: 'main' }] })}>{t.addSession}</Action>}>
       {mode !== 'onsite' && <p>Meeting links are visible to anyone who can view the event. Use links intended for attendees.</p>}
       {event.sessions.map((session) => {
         const change = (patch: Partial<typeof session>) => update({ sessions: event.sessions.map((item) => item.id === session.id ? { ...item, ...patch } : item) })
@@ -299,7 +299,7 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
         </div>
       })}
     </Card>
-    {mode !== 'online' && <Card title={t.roomsSetup} action={<Action onClick={() => update({ rooms: [...event.rooms, { id: crypto.randomUUID(), name: 'New room', building: '', floor: '', equipment: '', mapUrl: '', floorPlanImageUrl: '' }] })}>{t.addRoom}</Action>}>
+    {mode !== 'online' && <Card id="setup-rooms" title={t.roomsSetup} action={<Action onClick={() => update({ rooms: [...event.rooms, { id: crypto.randomUUID(), name: 'New room', building: '', floor: '', equipment: '', mapUrl: '', floorPlanImageUrl: '' }] })}>{t.addRoom}</Action>}>
       {event.rooms.map((room) => {
         const uploaded = uploadedFloorPlanType(room.floorPlanImageUrl)
         return <div className="form-grid event-config-row" key={room.id}>
@@ -325,7 +325,7 @@ export default function EventConfiguration({ event: storedEvent, onChange, onBac
         </div>
       })}
     </Card>}
-    <Card title={t.contentSetup} action={<Action onClick={() => update({ materials: [...event.materials, { id: crypto.randomUUID(), title: 'New material', url: '', type: 'other' }] })}>{t.addMaterial}</Action>}>
+    <Card id="setup-materials" title={t.contentSetup} action={<Action onClick={() => update({ materials: [...event.materials, { id: crypto.randomUUID(), title: 'New material', url: '', type: 'other' }] })}>{t.addMaterial}</Action>}>
       <div className="form-grid"><Field label={`${t.announcement} (${languageLabels[language]})`}><textarea value={event.announcement[language]} onChange={(e) => update({ announcement: { ...event.announcement, [language]: e.target.value }, announcementVersion: event.announcementVersion + 1 })} /></Field></div>
       {event.materials.map((material) => {
         const change = (patch: Partial<typeof material>) => update({ materials: event.materials.map((item) => item.id === material.id ? { ...item, ...patch } : item) })
