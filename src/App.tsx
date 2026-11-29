@@ -4,6 +4,7 @@ import { attendanceModeOf, datesOf, formatEventDate, httpsUrl, languageLabels, s
 import type { EventData, Lang } from './data'
 import EventConfiguration from './EventConfiguration'
 import EventCalendar from './EventCalendar'
+import EventShare from './EventShare'
 import MaterialDownload from './MaterialDownload'
 import { saveLocalMaterialFiles } from './materialFiles'
 import EventRegistration, { EventRegistrations } from './EventRegistration'
@@ -16,6 +17,16 @@ import './organiser.css'
 
 type WorkspaceView = 'list' | 'create' | 'edit'
 const EVENTS_KEY = 'eventkadt-events-v1'
+
+function readEventId() {
+  return new URLSearchParams(window.location.search).get('event')
+}
+
+function eventPageUrl(id: string | null) {
+  const url = new URL(window.location.pathname, window.location.origin)
+  if (id) url.searchParams.set('event', id)
+  return url.href
+}
 
 function copyEvent<T>(value: T): T {
   return structuredClone(value)
@@ -77,7 +88,7 @@ function App() {
   const [loadError, setLoadError] = useState('')
   const [loading, setLoading] = useState(sharedEvents)
   const refreshId = useRef(0)
-  const [attendeeId, setAttendeeId] = useState<string | null>(null)
+  const [attendeeId, setAttendeeId] = useState(readEventId)
   const [calendarMonth, setCalendarMonth] = useState<string | null>(null)
   const [registrationOpen, setRegistrationOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -208,12 +219,23 @@ function App() {
     return saved
   }
 
-  function openEvent(id: string) {
+  function showEvent(id: string | null) {
     setAttendeeId(id)
     setRegistrationOpen(false)
     setPhase('before')
     setSection('agenda')
   }
+
+  function openEvent(id: string | null) {
+    if (readEventId() !== id) window.history.pushState(null, '', eventPageUrl(id))
+    showEvent(id)
+  }
+
+  useEffect(() => {
+    const sync = () => showEvent(readEventId())
+    window.addEventListener('popstate', sync)
+    return () => window.removeEventListener('popstate', sync)
+  }, [])
 
   async function enterAdmin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -271,13 +293,13 @@ function App() {
     if (!record || pending || !window.confirm(sharedEvents ? 'Delete this event for everyone?' : 'Delete this event from this browser?')) return
     if (!await changeRecord(record, 'delete')) return
     if (editingId === id) setEditingId(null)
-    if (attendeeId === id) setAttendeeId(null)
+    if (attendeeId === id) openEvent(null)
     setView('list')
   }
 
   return <div className="app-shell">
     <header className="topbar">
-      <a className="brand" href="#" onClick={(e) => { e.preventDefault(); if (!pending) { leaveAdmin(); setAttendeeId(null) } }} aria-label="EventkaDT home"><span className="brand-mark">e</span><span className="brand-name">eventka<span>DT</span></span></a>
+      <a className="brand" href={eventPageUrl(null)} onClick={(e) => { e.preventDefault(); if (!pending) { leaveAdmin(); openEvent(null) } }} aria-label="EventkaDT home"><span className="brand-mark">e</span><span className="brand-name">eventka<span>DT</span></span></a>
       <div className="topbar-center"><span className="live-dot" />{isAdmin ? 'Organiser workspace' : t.demoData}<span className="topbar-divider">·</span>{isAdmin ? event.title : t.preview}</div>
       <div className="topbar-actions">
         {!isAdmin && <label className="language-select"><span className="sr-only">{t.language}</span><select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label={t.language}>{languages.map((code) => <option key={code} value={code}>{languageLabels[code]}</option>)}</select></label>}
@@ -289,12 +311,16 @@ function App() {
       <div className="event-heading"><h1>{listLabel}<span className="heading-period">.</span></h1></div>
       {loading && <p role="status">Loading events…</p>}
       {loadError && <p role="alert">{loadError} <button className="quiet-button" onClick={() => void refreshEvents()}>Retry</button></p>}
+      {attendeeId !== null && !loading && !loadError && <p role="status">{t.shareEventUnavailable}</p>}
       {(records.length > 0 || (!loading && !loadError)) && <EventCalendar records={records} lang={lang} month={calendarMonth} onMonth={setCalendarMonth} onOpen={openEvent} />}
     </main> : !isAdmin ? <main className="page-wrap attendee-home">
       {registrationOpen && attendeeEvent ? <EventRegistration key={attendeeEvent.id} eventId={attendeeEvent.id} event={event} lang={lang} onBack={() => setRegistrationOpen(false)} /> : <>
-      <button className="quiet-button attendee-back" onClick={() => setAttendeeId(null)}>← {listLabel}</button>
+      <button className="quiet-button attendee-back" onClick={() => openEvent(null)}>← {listLabel}</button>
       <div className="event-heading"><div><div className="eyebrow"><span className="eyebrow-line" />{t.eventInfo}</div><h1>{event.title}<span className="heading-period">.</span></h1><div className="event-meta"><span>{eventDateLabel(event, lang)}</span><i /><span>{event.attendees} {t.attendees}</span><i /><span>{event.internationalGuests} {t.international}</span>{mode !== 'onsite' && <><i /><span>{t[mode]}</span></>}</div></div>
-        <div className="phase-switch" aria-label={t.preview}><span className="phase-caption">{t.preview}</span>{(['before', 'live', 'after'] as Phase[]).map((value) => <button key={value} className={phase === value ? 'selected' : ''} onClick={() => setPhase(value)}>{t[value]}</button>)}</div>
+        <div className="event-heading-actions">
+          {attendeeEvent && <EventShare key={attendeeEvent.id} eventId={attendeeEvent.id} title={event.title} url={eventPageUrl(attendeeEvent.id)} lang={lang} shared={sharedEvents} />}
+          <div className="phase-switch" aria-label={t.preview}><span className="phase-caption">{t.preview}</span>{(['before', 'live', 'after'] as Phase[]).map((value) => <button key={value} className={phase === value ? 'selected' : ''} onClick={() => setPhase(value)}>{t[value]}</button>)}</div>
+        </div>
       </div>
       <section className={`hero hero-${phase}`}>
         <div className="hero-copy">

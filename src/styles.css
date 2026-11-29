@@ -9,3 +9,10 @@
 @media(max-width:680px){.share-button{height:34px;padding:0 7px;gap:3px}.share-button-label{font-size:9px}.qr-image{width:180px;height:180px}}
 .hero-registration-actions{display:flex;flex-wrap:wrap;gap:8px}
 .hero-registration-actions a{text-decoration:none}
+.event-heading-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.event-share-modal{border:0;max-width:calc(100% - 24px);box-sizing:border-box}
+.event-share-modal::backdrop{background:#171a2eb8}
+.event-share-modal .share-url{width:100%;box-sizing:border-box}
+.event-share-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+.event-share-actions a{text-decoration:none}
+@media(max-width:680px){.event-heading-actions{margin-top:15px}.event-heading-actions .phase-switch{margin-top:0;width:auto;flex-wrap:wrap}}

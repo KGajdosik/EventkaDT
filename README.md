@@ -16,6 +16,8 @@ Open the local URL printed by Vite. The organiser demo access code is `EventkaDT
 Attendees start on the event calendar. Browse with the arrows or select a month, enter a year, and choose **Go** to jump directly. Each event appears by name on all its scheduled dates and keeps the same color. On phones, dates are shown as a list for the selected month. Select an event to see its agenda, location guide, materials and updates.
 The Agenda highlights the next sessions above the full timeline. Select a session card to see its description and, if provided, its speaker.
 
+In the attendee event details, choose **Share event** to display the QR code, download it as an SVG, or copy the direct link. In shared mode, the link opens that event for anyone who receives it. Local demo links only work where the demo and the event are available.
+
 ## Organiser workspace
 
 - Create events from **Add new Event** by entering an event name and date.
